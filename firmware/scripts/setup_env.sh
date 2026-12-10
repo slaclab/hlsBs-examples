@@ -35,7 +35,7 @@ function setup ()
     # --------------------------------
     # Get the full path of this script
     # --------------------------------
-    called=${BASH_SOURCE[0]}
+    local called=${BASH_SOURCE[0]}
 
     # ------------------------------
     # Make sure the file was sourced
@@ -110,6 +110,7 @@ function setup ()
     export ex4=${prj_root}/ex4/project/Streams.py
     export ex5=${prj_root}/ex5/project/Streams.py
     export ex6=${prj_root}/ex6/project/Streams.py
+    export ex7=${prj_root}/ex7/project/Streams.py
 
     # ---------------------------------------
     # Change to hlsBs-examples root directory
@@ -146,8 +147,8 @@ unset -f setup
 # ------------------------------------------------------------------------
 function exSelect ()
 {
-    x=$1
-    ex=${!x}
+    local  x=$1
+    local ex=${!x}
     echo "ex = $ex"
     if [[  -f "${ex}" ]]; then
         export HLSBS_PROJECT=${ex}

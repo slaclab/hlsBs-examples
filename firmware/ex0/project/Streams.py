@@ -39,7 +39,7 @@ import os
 def get_products (project) :
 
     Product       = project.Product
-    code_root     = os.path.join (project.root, '../')
+    code_root     = os.path.join (project.root, '../shared')
 
     includes      = Product.IncludePaths (root  = code_root,
                                           paths = 'include')
@@ -69,7 +69,7 @@ def get_products (project) :
     # ------------------------------------------------------------------------
     # Define the Fpga or Fpgas. This may a single, list or tuple
     # ------------------------------------------------------------------------
-    fpga         =  Product.Fpga ('f0', 'xcku115-flvb2104-2-i', '6',  None)
+    fpga         =  Product.Fpga ('f0', 'xcku115-flvb2104-2-i', '6ns', '1ns')
 
     # -----------------------------------------------------
     # The contributors determine the set of commponents.
@@ -84,28 +84,6 @@ def get_products (project) :
                            Product.CtbBuilds ('build', build),
                            Product.CtbFpgas  ('fpga',   fpga))
 
-    # ---------------------------------------------------
-    # Configuration file name template
-    # Generates the name of the configuration file.
-    #
-    # Here:  <cfg_root>/{build_id}.cfg
-    #
-    # The directory defaults to project.cfg_root
-    # The extension defaults to '.cfg'
-    #
-    # So the configuration file path is
-    #        <root>/products/build/cfg/2024.2/streams.cfg
-    # ---------------------------------------------------
-    cfg_template = Product.CfgTemplate (prefix   = 'cfg',
-                                        template = '{cmp.name}')
-
-    # -----------------------------------------------
-    # Name the component after the configuration file
-    # The directory is always project.workspace
-    # -----------------------------------------------
-    cmp_template = Product.CmpTemplate (prefix   = 'cmp',
-                                        template = '{build.id}')
-
 
     # -------------------------------------------------------------
     # The fully specified components are the component contributors
@@ -113,39 +91,37 @@ def get_products (project) :
     #
     # As the plural 'components' suggestions this may be a
     # single, list or tuple.
+    #
+    # cmp_template: defaulted and could be omitted
+    # cfg_template: defaulted and could be omitted
     # --------------------------------------------------
     components     = Product.Components (contributors = contributors,
-                                         cfg_template = cfg_template,
-                                         cmp_template = cmp_template)
+                                         cmp_template = None,
+                                         cfg_template = None)
 
     # --------------------------------------------------
     # Fill out the package IP description
-    # The version can also be the symbolic {git_tag}
-    # NOTE: Other suggestions are welcomed. For example
-    #       a command line parameter (ip_version?) could
-    #       be useful.
+    #
+    # version: defaulted and could be omitted
+    # library: defaulted and could be omitted
+    #
     # --------------------------------------------------
     package_ip     = Product.Package.Ip (name    = '{cfg.name}',
                                          vendor  = 'SLAC',
-                                         version = '1.0.0',
-                                         library = 'hls')
-
-    # -------------------------------------------------
-    # Is there any reason these could not be defaulted?
-    # -------------------------------------------------
-    package_output = Product.Package.Output (format = 'ip_catalog',
-                                             syn    = 'false')
-
-    vivado         = Product.Vivado  (flow ='syn',     syn_dcp = '1')
+                                         version = None,
+                                         library = None)
 
 
     # -----------------------------------------------------
     # As the plural 'get_products' suggests this may return
     # either a single, list or tuple of products.
+    #
+    # Package.output: defaulted and could be omitted
+    # vivado        : defaulted and could be omitted
     # -----------------------------------------------------
     return Product (project    = project,
                     components = components,
                     package    = Product.Package (ip     = package_ip,
-                                                  output = package_output),
-                    vivado     = vivado)
+                                                  output = None),
+                    vivado     = None)
 # ------------------------------------------------------------------------------

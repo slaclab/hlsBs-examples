@@ -1,37 +1,38 @@
 hlsBs Examples and Tutorial
 ===========================
 
-This tutorial shows how to use the HLS build and development system tools
-using 5 example HLS projects of increasing complexity, cleverly labeled
-*ex0, ex1, ex2, e3, ex4, ex5, ex6*.
+This tutorial shows how to use the HLS build and development system tools (**hlsBs**)
+using 8 example HLS projects, labeled *ex0, ex1, ex2, ex3, ex4, ex5, ex6, ex7*. Each
+highlights a particular feature of **hlsBs**.
 
 .. list-table:: hlsBs Examples
    :header-rows: 1
 
    * - Ex
      - Demonstrates
-   * - ex0
+   * - :ref:`ex0 <ex0-label>`
      - The basics
-   * - ex1
+   * - :ref:`ex1 <ex1-label>`
      - ex0, targeting 2 FPGAs
-   * - ex2
-     - Uses 2 build descriptions and 2 FPGAs
-   * - ex3
+   * - :ref:`ex2 <ex2-label>`
+     - Chained processing, with FPGA0 feeding FPGA1
+   * - :ref:`ex3 <ex3-label>`
      - Generating components by wildcarding include files
-   * - ex4
-     - Generating components with #defines values
-   * - ex5
-     - Combines ex3's includes + ex4's defines
-   * - ex6
+   * - :ref:`ex4 <ex4-label>`
+     - Generating components with two different #define values
+   * - :ref:`ex5 <ex5-label>`
+     - Combines :ref:`ex3 <ex3-label>`'s includes + :ref:`ex4 <ex4-label>`'s defines
+   * - :ref:`ex6 <ex6-label>`
+     - ex5 with all defaults
+   * - :ref:`ex7 <ex7-label>`
      - How to quickly modify command line parameters
 
-..
+A complete summary is :ref:`Example Description <example_descriptions-label>`.
 
 Getting Started
 ---------------
-
-The next few sections attempt to provide some context and a few details.
-For the *let's just try it crowd*, skip to
+The next few sections provide context and details. For the *let's
+just try it* crowd, skip to
 :ref:`Tutorial - Preliminaries <tutorial_preliminaries-label>` or even
 further to
 :ref:`Tutorial - The Annotated Version <tutorial_annotated_version-label>`,
@@ -39,15 +40,13 @@ then come back to here.  Documents like this are rarely linearly read.
 
 Where is the code?
 ~~~~~~~~~~~~~~~~~~
-
 The code is in the
 `hlsBs-examples <https://github.com/slaclab/hlsBs-examples>`_ repository. It
 uses `ruckus <https://github.com/slaclab/ruckus>`_ as a submodule, so specify
-*\-\-recursive* when cloning it.
+*\-\-recursive* or the more modern *\-\-recurse-submodules* when cloning it.
 
 Vitis IDE/GUI Compatibility
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
 **hlsBs** is designed to be compatible with the Vitis GUI/IDE. The
 various steps may be mixed and matched, using whichever is the most
 convenient or appropriate.
@@ -59,107 +58,116 @@ It is very cautious, which means sometimes unnecessary and time-consuming
 steps are repeated, *just to be safe*.
 
 Since **hlsBs** is a command line implementation of the steps found in the
-IDE/GUI, for those new to HLS and depending on your personal style, the GUI
+*IDE/GUI*, for those new to *HLS* and depending on your personal style, the *IDE/GUI*
 could be a reasonable starting point, a place to *learn the ropes*. Once
-comfortable, the workflow of **hlsBs** will be recognizable,
+comfortable, the workflow of **hlsBs** will be recognizable.
 
-Besides being able to script operations and streamlining common operations,
+Besides being able to script operations and streamline common tasks,
 **hlsBs** deals with multi-component projects better than the GUI. Here
-multi-components arise from
+multi-components arise from:
 
 - Making tweaks to the code/pragmas to study resource/performance trade-offs.
 - A chain of FPGAs, where each receives data from the previous with different
   HLS processing on each FPGA in the chain.
 
 
-The GUI has a very nice facility to compare multiple components of the
-resource/performance trade-off type. Even if **hlsBs** is used to produce
+The GUI has a very nice facility to compare multiple components for
+resource/performance trade-offs. Even if **hlsBs** is used to produce
 the output products, the GUI can be very helpful in comparing them.
 
 
 For More Information
 ~~~~~~~~~~~~~~~~~~~~
-
 This tutorial is just a starting point. See the
-`hlsBs Reference Manual <https://github.com/slaclab/ruckus>`_ for
+`hlsBs Reference Manual <https://slaclab.github.io/ruckus/hlsBs/index.html>`_ within the
+`ruckus <https://github.com/slaclab/ruckus>`_ repository's documentation for
 a more complete description of all of **hlsBs**'s capabilities. **hlsBs**
-is more than a fancy 'make', it is meant to aid in the development of
-HLS code, catering to specific nuances and common usage patterns.
+is more than a fancy *make*, it is meant to aid in the development of
+HLS code, catering to specific HLS nuances and common usage patterns.
 
 
 The 30,000ft / 9144m look at **hlsBs**
 --------------------------------------
-
 This illustrates a typical **hlsBs** workflow, covering the initial setup
-and commonly used commands. Don't worry if some seems mysterious; that's
+and commonly used commands. Don't worry if some of it seems mysterious; that's
 for the rest of this document.
 
 
 Setup - Overview
 ~~~~~~~~~~~~~~~~
-
-The following need only be done one-time at each login. It
+The following need only be done one time at each login.
 
 .. code-block:: bash
 
    $ bash              # Spawn a clean shell
-   $ hlsToolChain      # Define the site specific search path for Vitis version settings script
-   $ hlsBs-examples    # Setup the hlsBs examples tutorial, project specific
-                       # User written projects would have something similar
+   $ hlsToolChain      # Define the site-specific search path for Vitis version settings script
+   $ hlsBs-examples    # Setup the hlsBs examples tutorial, project-specific
+                       # User-written projects would have something similar
    $ hlsVersion 2024.2 # Select Vitis Version 2024.2, uses the path established by hlsToolChain
    $ exSelect ex0      # Select the ex0 project, relevant because there are multiple examples
 
 .. note::
 
-   To make the **hlsBs**  commands available to the shell. the **hlsBs**
+   To make the **hlsBs** commands available to the shell, the **hlsBs**
    setup script, *setup_hls.sh* located in *hlsBs/scripts* subdirectory within
    `ruckus <https://github.com/slaclab/ruckus>`_, must be sourced.
 
-   The *hlsBs* setup script can be sourced either
+   The **hlsBs** setup script can be sourced either
 
    - at shell login
 
-     - there is nothing project specific in **hlsBs**'s setup
+     - there is nothing project- or Vitis-specific in **hlsBs**'s setup
 
    ..
 
-   - as part of the project's setup, here **hlsBs-examples**.
+   - as part of the project's setup -- here the project is **hlsBs-examples**.
 
-     - Since `ruckus <https://github.com/slaclab/ruckus>`_ ,
+     - Since `ruckus <https://github.com/slaclab/ruckus>`_,
        which **hlsBs** is a part of, is often a submodule
        of the project, its setup script can be conveniently located relative
        to the project's directory tree, thus removing the need for an absolute
        path to locate it.
 
+   ..
+
    - The **hlsBs** setup script can be executed multiple times
 
-     - it cleans up its context and quick so neither is an issue.
+     - it cleans up its context and is quick so neither is an issue.
+     - implies no issue if working on multiple projects, each sourcing
+       this setup script.
 
-   If there are multiple projects under a common package (*e.g.* as does
-   **hlsBs-examples**) then consider something similar to *exSelect*
+   If there are multiple projects under a common package (*e.g.*
+   **hlsBs-examples**), then consider something similar to *exSelect*
    to select the current target project.  This is not common, so something
    like *exSelect* is generally unnecessary.
 
 .. warning::
 
-   **hlsBs** does not setup the Vivado license servers. This is so
-   site dependent that it was deemed out of **hlsBs**'s scope. Vitis
-   does not need it, but if running Vivado, it will be needed.
+   **hlsBs** does not set up the Vivado license servers. This is so
+   site-dependent that it was deemed out of **hlsBs**'s scope.
+
+   Some, but not all, targeted FPGAs demand a license server when running
+   the Vitis implementation stage. If so, the license server will have to
+   be set up.
 
 Command Flow - Overview
 ~~~~~~~~~~~~~~~~~~~~~~~
+This is the general usage pattern of the main **hlsBs** commands.
+The commands use the :ref:`Project File <project_file-label>` specific to
+each example and a common set of C++ source code files, which together produce
+the various *HLS* output products.
 
-This is the general usage pattern of the commonly used **hlsBs** commands.
-The commands use the :ref:`project file <project_file-label>` specific to
-each example and common set of C++ source code, which together produce the
-various *HLS* output products.
+  The specifics of the :ref:`Project File <project_file-label>` are ignored in
+  this section, focusing on the **hlsBs** commands.
 
 hlsWs, hlsCfg
 ^^^^^^^^^^^^^
+**hlsWs** & **hlsCfg** are one-time commands at:
 
-This is a one-time each new project setup (**hlsWs** & **hlsCfg**) or at
-a structural change to the project (just **hlsCfg**), *e.g.* when adding a new or
-modifying an existing configuration.
+- a new project creation or
+- a structural change to the project (generally, just **hlsCfg**),
+
+    - *e.g.* when adding a new or modifying an existing configuration.
 
 .. code-block:: bash
 
@@ -168,7 +176,6 @@ modifying an existing configuration.
 
 hlsRun
 ^^^^^^
-
 This is the workhorse and is the **hlsBs** command used almost exclusively
 after creating the workspace and configuration files/components.
 
@@ -180,9 +187,9 @@ after creating the workspace and configuration files/components.
    $ hlsRun --cosim          # Run the CoSim
    $ hlsRun --package        # Create a .dcp
    $ hlsRun --implementation # Create the implementation (the .zip file)
-   $ hlsRun --ip             # Rename the .dcp and augment the permissiable FPGA families
+   $ hlsRun --ip             # Rename the .dcp and augment the permissible FPGA families in the .zip
 
-Any combination of these stages can be run with a single **hlsRun** command
+Any combination of these stages can be run with a single **hlsRun** command:
 
 .. code-block:: bash
 
@@ -192,39 +199,38 @@ Any combination of these stages can be run with a single **hlsRun** command
 
 hlsExe, hlsGdb
 ^^^^^^^^^^^^^^
-
-These are used to run/debug a specific component's *csim.exe*,  most commonly
-in the initial stages of developing and verifying the code.
+These are used to run/debug a specific component's *csim.exe*, most commonly
+when developing, debugging, and verifying the code.
 
 .. code-block:: bash
 
    $ hlsExe <component-name>  [options]
    $ hlsGdb <component-name>  [options]
 
-These target a single component, thus differing from ``hlsRun --csim=run``
-which can target one or many components and has no ability to run *gdb*.
+They target a single component, thus differing from ``hlsRun --csim=run``
+which can target one or many components and which has no ability to run *gdb*.
 
    They also offer the ability to modify the set of command line
    options, for example, changing the number of tests or the test vectors
    as opposed to ``hlsRun`` which always uses the *csim_argv* in the
    configuration file as the source of the command line parameters.
 
-   See :ref:`ex6 <ex6-label>` for all the ways this can be done.
-
+   See :ref:`ex7 <ex7-label>` for all the ways this can be done.
 
 hlsVersion
 ^^^^^^^^^^
-
-**hlsVersion** selects a different Vitis version to use.  Since the products
-(workspace, configuration file, components, csim.exe, *etc.*) are Vitis
-version dependent, the previous steps, starting with **hlsWs** must be
-rerun for this new version.
+**hlsVersion** selects the Vitis version to use.  Since the products
+(*workspace*, *configuration file*, *components*, *csim.exe*, *etc.*) are
+Vitis version dependent, the previous steps, starting with **hlsWs**, must
+be rerun if the workspace and/or configuration files have not already been
+created for this new version.
 
    For this tutorial, changing versions is optional.  It is meant to
    illustrate how easy it is to work with different Vitis versions.
 
 .. code-block:: bash
 
+   # Change from Vitis Version 2024.2 -> 2025.1
    $ hlsVersion 2025.1
 
 
@@ -232,90 +238,103 @@ rerun for this new version.
 
 Tutorial - Preliminaries
 ========================
+Some of what is in this section is here to provide context -- *the
+why things are done the way they are*. For the impatient, skip ahead to
+:ref:`Tutorial - The Annotated Version <tutorial_annotated_version-label>` and
+revisit this later.
 
-What does the code do?
-----------------------
-
+What does the example code do?
+------------------------------
 While what the code actually does is unimportant, the terse description for
 the interested is
 
 - Copies an input stream -> temporary stream -> output stream, adding some
   constants during each copy.
 
-Directory Layout
-----------------
+Source Directory Layout
+-----------------------
+Every new *HLS* project starts with laying out the project's directory
+structure. **hlsBs** is agnostic about the layout.
 
-This section provides context which is somewhat tangential to **hlsBs**. For
-the impatient, skip ahead to
-:ref:`Tutorial - The Annotated Version <tutorial_annotated_version-label>` and
-revisit this later.
-
-   Every new *HLS* project starts with this step, so while **hlsBs**
-   is agnostic about this, it may provide a starting point.
-
-This tutorial uses the following directory structure for the user written files:
+As a concrete example, **hlsBs-examples** uses the following directory
+structure for the user written files:
 
 .. code-block:: bash
 
    hlsBs-examples/
-                  firmware/
-                           scripts/setup_env.sh
-                           shared/
-                                  include/streams/    -- Shared common includes
-                                          Streams.hh
-                                  src/streams/        -- Shared common source code
-                                          StreamsTb.cc
-                                          StreamsHls.cc
-                           ex0/
-                               project/Streams.py     -- The ex0 project file
-                           ex1/
-                               project/Streams.py     -- The ex1 project file
-                           ex2/
-                               project/Streams.py     -- The ex2 project file
-                           ex3/
-                               project/Streams.py     -- The ex3 project file
-                           ex4/
-                               project/Streams.py     -- The ex4 project file
-                           ex5/
-                               project/Streams.py     -- The ex5 project file
+   └── firmware/
+       ├── scripts/
+       │   └── setup_env.sh
+       ├── shared/
+       │   ├── include/
+       │   │   └── streams/           -- Shared common includes
+       │   │       └── Streams.hh
+       │   └── src/
+       │       └── streams/           -- Shared common source code
+       │           ├── StreamsTb.cc
+       │           └── StreamsHls.cc
+       ├── ex0/
+       │   └── project/
+       │       └── Streams.py         -- The ex0 Project File
+       ├── ex1/
+       │   └── project/
+       │       └── Streams.py         -- The ex1 Project File
+       ├── ex2/
+       │   └── project/
+       │       └── Streams.py         -- The ex2 Project File
+       ├── ex3/
+       │   └── project/
+       │       └── Streams.py         -- The ex3 Project File
+       ├── ex4/
+       │   └── project/
+       │       └── Streams.py         -- The ex4 Project file
+       ├── ex5/
+       │   └── project/
+       │       └── Streams.py         -- The ex5 Project File
+       ├── ex6/
+       │   └── project/
+       │       └── Streams.py         -- The ex6 Project File
+       └── ex7/
+           └── project/
+               └── Streams.py         -- The ex7 Project File
 
-Most setups will only have 1 project, but this tutorial has 6. In a 1 project
+Most setups will only have one project, but this tutorial has 8. In a one-project
 setup, the *ex\*/* and *shared/* directories are not necessary, moving their
 subdirectories to be under firmware.
 
-
-   Distinguish this directory structure from that of the eventual HLS products.
-   Think of this as the *input* file layout and the *products* as the output
-   file layout.
-
-
+   Distinguish this directory structure from that of the eventual HLS
+   :ref:`products directory <products_directory-label>`. Think of this as the
+   *input* file layout and the *products* as the output file layout.
 
 Creating your own project
 -------------------------
-
 The above is a suggested **hlsBs** layout for the project's source
-code.  **hlsBs** can accomodate any directory structure, but
+code.  **hlsBs** can accommodate any directory structure, but
 if you are at a loss where to start,
-`ruckus <https://github.com/slaclab/ruckus>`_ the repository
+`ruckus <https://github.com/slaclab/ruckus>`_, the repository
 that **hlsBs** lives in, contains a nice script to produce a very
 similar directory layout. It is a great place to start and tailor to
 your needs.
 
-By default, **hlsBs** assumes the project file, a file necessary to
-take full advantage of **hlsBs**'s capabilities, is located in the
-**project/** directory directly under the project root. The project
-file name can be named anything; select something meaningful, not, for
-example *Project.py*.
+By default, **hlsBs** assumes the :ref:`Project File <project_file-label>`,
+a file necessary to take full advantage of **hlsBs**'s capabilities, is
+located in the **project/** directory directly under the *project* root.
+The Project File name can be anything; select something meaningful,
+not, for example *Project.py*.
 
 .. note::
 
    To be technically correct, by default, **hlsBs** locates the project root
-   with respect to the project file, *i.e.* it assumes the project root is one
-   directory up from the project file. This means that directory containing
-   the Project file need not be in a subdirectory named *project/*, but that
-   name seems appropriate. The import of the project root is typically file
-   specifications (e.g. the source files, include paths) are made using it as
-   an anchor. This is a convention, not a requirement of **hlsBs**.
+   as the parent directory of the Project File's directory. This means that
+   the directory containing the Project File need not be named *project/*, but the
+   name *project* is descriptive.
+
+   The project root matters because file specifications (*e.g.* the source files,
+   include path, even the output products) are typically located relative to the
+   project root.
+
+   The location and naming of the Project File is a convention, not a requirement
+   of **hlsBs**. **hlsBs** can accommodate naming and placing it anywhere.
 
 
 .. admonition:: Recommendation
@@ -324,20 +343,51 @@ example *Project.py*.
    - If you have more than one project under a common directory/repo, isolate
      the shared code as above.
 
-   - Create a root directory for each project, here these are,
-     *ex0, ex1, ex2, ex3, ex4, ex5*.
+   - Create a root directory for each project, here these are
+     *ex0, ex1, ex2, ex3, ex4, ex5, ex6, ex7*.
 
    - Create a directory called *project/* under the project root directory to
      hold the Project definition file.
 
    - Create any project code specific directories in the same fashion as the
-     shared code but under the project root, *i.e.* *ex0*, *ex1*, *etc.*.
+     shared code but under the project root, *i.e.* *ex0*, *ex1*, *etc.*
+
+.. _products_directory-label:
+
+Products Directory
+~~~~~~~~~~~~~~~~~~
+**hlsBs-examples** uses the **hlsBs** default layout of the products directory tree,
+placing it under the project root directory tree, *i.e.*, the *ex\** directory tree
+
+.. code-block:: bash
+
+   hlsBs-examples/
+   └── firmware/
+       ├── ex0/
+       │   └── products/
+       │       ├── build/
+       │       │   ├── cfg/2024.2/    -- The configuration files
+       │       │   ├── include/       -- Special hlsBs includes
+       │       │   ├── ip/2024.2/     -- ip log and journal files
+       │       │   └── ws/2024.2/     -- Workspace, holds components
+       │       └── ip/2024.2/         -- Final .dcp and .zip products
+       ├── ex1/
+       ├── ex2/
+       ├── ex3/
+       ├── ex4/
+       ├── ex5/
+       ├── ex6/
+       └── ex7/
+
+All products, except the special *include* directory, have a version-dependent
+subdirectory.
+
 
 ..  admonition:: Recommendation
     :class: tip
 
-    While **hlsBs** does not require this layout of the output products - it
-    provides simple ways to specify any layout - there should be a good reason
+    While **hlsBs** does not require this layout of the output products -- it
+    provides simple ways to specify any layout -- there should be a good reason
     for not using it. Having conventions is good when others use your project.
 
 
@@ -348,32 +398,31 @@ Setup
 This is one of many different ways to do the setup.  It comes down to personal
 preference and project needs.  It is convenient and **hlsBs**
 friendly. A design goal was to have as few references to absolute file paths
-as possible and having them well contained. **hlsBs** requires only two such
-paths. This is the next's section topic.
+as possible and to have them well contained. **hlsBs** requires only two such
+paths. These are the topics of the next section.
 
 
 Define Site and Project Specifics
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-There is one site specific and one project specific definition, Neither
+There is one site-specific and one project-specific definition. Neither
 can be part of the *hlsBs-examples* repository nor **hlsBs** itself,
 since both contain absolute file paths specific to the site and the project.
 
 - Site Specific - the Vitis installation directory tree(s)
-- Project Specific - the project's setup script, here the
-  *hlsBs-examples* setup script.
+- Project Specific - the project's setup script, here
+
+  - *hlsBs-examples/firmware/scripts/setup_env.sh*
 
 .. _hlsToolChain-label:
 
 hlsToolChain
 ~~~~~~~~~~~~
-
-This defines the environment variable **HLSBS_XILINX_SETUP** used by
-**hlsVersion** to locate and source the settings script for a specified
-Vitis Version.
+This is bash function or alias defines the environment variable
+**HLSBS_XILINX_SETUP** used by **hlsVersion** to locate and source the
+settings script for a specified Vitis Version.
 
 While this definition could be entered on the command line via an
-*export HLSBS_XILINX_SETUP*, this is inconvenient at best
+``$ export HLSBS_XILINX_SETUP=<xxx>``, this is inconvenient at best.
 
 - Need to remember the path to the site's Vitis installation.
 - The syntax is awkward, with various characters needing to be escaped
@@ -383,21 +432,21 @@ For these reasons it is recommended to capture this in a script that either
 
 - directly does the export
 
-  - here *hlsToolChain* could be the name of script defining the environment variable
+  - here *hlsToolChain* could be the name of a script defining the environment variable
 - defines an alias to do the export
 - defines a shell function that does the export
 
-Both of the last two just enter a name in to bash shell. The shell function is
-the better option as it avoids the error-prone and fragile escaping.
+Both of the last two just enter a name (here *hlsToolChain*) into the bash shell.
+The shell function is the better option, avoiding the error-prone and
+fragile escaping.
 
-As an example and for definitiveness, this is what a bash shell function
-would be for SLAC.
+As a concrete example, this is what a bash shell function would be for SLAC.
 
- .. code-block::
+ .. code-block:: bash
 
-    hlsToolChain ()
+    hlsToolChain()
     {
-        export HLSBS_XILINX_SETUP='/sdf/group/faders/tools/xilinx/${version}'
+       export HLSBS_XILINX_SETUP='/sdf/group/faders/tools/xilinx/${version}'
     }
 
 
@@ -408,31 +457,33 @@ would be for SLAC.
 
      Locating the correct *settings64.sh* script involves a file search.
 
-     If the versions of Vitis are not under a single directory path, specific
-     paths can be entered colon separated list to avoid  broad searchs which
-     may be slow.
+     If the versions of Vitis at your site are not under a single directory path,
+     different paths can be entered into a colon-separated list. Different paths
+     may also avoid overly broad searches which can be slow.
 
 .. _hlsBs_examples-label:
 
 hlsBs-examples
 ~~~~~~~~~~~~~~
-
 This will be used to source the project setup script.
 
 .. code-block:: bash
 
-   alias hlsBs-examples="source <path/to>/hlsBs-examples/firmware/scripts/setup_env"
+   alias hlsBs-examples="source <path_to>/hlsBs-examples/firmware/scripts/setup_env.sh"
 
 Defining this alias is not strictly necessary, it is more of a convenience
 to avoid remembering and typing long file paths. If using an alias, as is done
 here, name the alias after something related to your project.
 
+   Cd'ing to the *hlsBs-examples/firmware* directory and sourcing
+   *scripts/setup_env.sh* is perfectly acceptable. The aliases are useful if
+   you deal with a number of projects scattered around the file system.
+
 Recommendation
 ~~~~~~~~~~~~~~
+To save typing and avoid needing to remember long file paths:
 
-To save typing and avoid needing to remember long file paths
-
-   - Since these both HLSBS_XILINX_SETUP and project paths are relatively
+   - Since both **HLSBS_XILINX_SETUP** and project paths are relatively
      stable, create a shell script where all your personal aliases and
      bash shell functions are defined and enter **hlsToolChain** and
      the alias to the project's setup files (here **hlsBs-examples**) into it.
@@ -446,19 +497,24 @@ To save typing and avoid needing to remember long file paths
    - Source this alias defining script in your login script, making the
      aliases available for use.
 
-     - Both are innocous, basically just definitions, so entering them into
-       the login script is safe.
-       
-       - The only concern is possible name pollution in the shell. The
-         **hlsBs** commands are all prefixed by *hls* to help.
+     - Both are innocuous, basically just definitions, so entering them into
+       the login script has minimal impact
 
-     - Alternatively, source it when needed.
+       - Once properly typed, they cannot fail -- always a concern in a login script.
+
+       - The only concern is possible name pollution in the shell.
+
+         - The **hlsBs** commands are all prefixed by *hls* to help avoid name conflicts.
 
    ..
 
-   - Since typically `ruckus <https://github.com/slaclab/ruckus>`_  will
+   - Alternatively, source it when needed.
+
+   ..
+
+   - Since typically `ruckus <https://github.com/slaclab/ruckus>`_ will
      be a submodule of the user's project's directory tree, it may be
-     convenient to source **hlsBs** setup script by a relative path within
+     convenient to source the **hlsBs** setup script by a relative path within
      the project's setup script rather than a one-time source at the
      shell's login.
 
@@ -467,10 +523,9 @@ To save typing and avoid needing to remember long file paths
 
 Tutorial -- The Annotated Version
 =================================
-
 Presuming :ref:`hlsToolChain <hlsToolChain-label>` and
 :ref:`hlsBs-examples <hlsBs_examples-label>` have been defined, this
-begins a type-along tutorial, bash Karaoke. All the commands and their
+begins a type-along tutorial, a bash karaoke. All the commands and their
 expected outputs are presented here.
 
 
@@ -505,7 +560,7 @@ hlsToolChain - Vitis Search Path
    $ hlsToolChain
 
 This defines the environment variable **HLSBS_XILINX_SETUP** which is
-used by **hlsVersion** to locate and source the version specific Vitis/HLS
+used by **hlsVersion** to locate and source the version-specific Vitis/HLS
 setup script.
 
 .. warning::
@@ -519,10 +574,13 @@ hlsBs-examples - Project Setup
 
    $ hlsBs-examples
 
-
 This sources the **hlsBs-examples** setup script.  This setup script itself
 sources **hlsBs** setup script which makes the **hlsBs** command set available
 to the shell.
+
+  Cd'ing to the **hlsBs-examples** directory and sourcing the setup script
+  directly is an alternative. When working with multiple projects, having an alias
+  that is easy to remember, instead of a complete file path, can help.
 
 Sourcing of the **hlsBs** setup script within the project's setup script
 rather than at shell login time is purely personal preference. There are
@@ -535,11 +593,11 @@ pros and cons.
      - Pros
      - Cons
    * - At shell login
-     - | There is nothing Vitis version or
-       | package specific, so **hlsBs** setup
-       | is truly a one-time thing.
-     - | Issue is where is the **ruckus**
-       | submodule which contains **hlsBs**.
+     - | There is nothing Vitis-version or
+       | package-specific, so **hlsBs** setup
+       | can be a one-time at login thing.
+     - | Issue is:
+       | Where is **ruckus**, which contains **hlsBs**?
        |
        | Since the absolute path to the **hlsBs**
        | setup script is hard-coded into
@@ -552,12 +610,14 @@ pros and cons.
        | setup script
      - | Since **ruckus** is commonly
        | a submodule of the project,
-       | can find the **hlsBs** script relative
-       | to the **ruskus** submodule.
-     - | If working on more than 1 project
-       | this can result in unnecesarily
-       | sourcing the **hlsBs**
-       | setup script multiple times.
+       | the **hlsBs** setup script can be
+       | found relative to the project.
+       |
+       | Eliminates specifying an absolute path.
+     - | If working on more than one project
+       | this can result in unnecessarily
+       | sourcing the **hlsBs** setup script
+       | multiple times.
        |
        | Not serious,
        | **hlsBs** setup is quick, so
@@ -572,13 +632,13 @@ pros and cons.
    Weighing the above pros and cons:
 
    While the absolute correct thing to do is source it once, usage patterns
-   and convenience comes down on the side to source it as part of the
+   and convenience come down on the side of sourcing it as part of the
    project's setup script.
 
    Because of this, the **hlsBs** setup script is careful to not accumulate
    context if sourced multiple times, behaving as if each sourcing is the
-   first.  Contrast this with the Vitis setup scripts which keeps adding to
-   various colon separated environment variables.
+   first.  Contrast this with the Vitis setup scripts that keep adding to
+   various colon-separated environment variables.
 
       For example, the necessary paths in PYTHONPATH get appended with
       every sourcing. Particularly deadly if some paths are version
@@ -594,25 +654,32 @@ hlsVersion - Set Vitis Version
    $ hlsVersion 2024.2
    Setting Xilinx to version = 2024.2
 
+.. _ex0-label:
+
 exSelect - Select ex0 Project
 -----------------------------
 
 .. code-block:: bash
 
-   $exSelect ex0
-   ex =<path_to>/hlsBs-examples/firmware/ex0/project/Streams.py
+   $ exSelect ex0
+   ex = <path_to>/hlsBs-examples/firmware/ex0/project/Streams.py
 
 .. note::
-   This is strictly not a usual part of the **hlsBs** workflow. It is here
-   only because **hlsBs-examples** contains mulitple projects. Such a step
-   is only necessary if a user's directory tree also contained multiple
+
+   This is not a usual part of the **hlsBs** workflow. It is here
+   only because **hlsBs-examples** contains multiple projects. Such a step
+   is only necessary if a user's directory tree also contains multiple
    projects.
 
-One can select any of *ex\** examples. Here, have started with the simplest, *ex0*.
+One can select any of the *ex\** examples. Here, we have started with the simplest, *ex0*.
+
+   This section focuses on using the **hlsBs** commands with *ex0* as a target. The
+   remaining examples focus on the more involved and somewhat tedious
+   :ref:`Project File <project_file-label>` which define the configuration and component
+   file contents.
 
 hlsWs - Workspace Creation
 --------------------------
-
 Before creating the workspace, check on its status
 
 .. code-block:: bash
@@ -621,16 +688,16 @@ Before creating the workspace, check on its status
    ==============================================================================
    Workspace - Status
    ------------------
-   Workspace : <path/to>/hlsBs-examples/firmware/ex0/products/ws/2024.2
+   Workspace : <path_to>/hlsBs-examples/firmware/ex0/products/build/ws/2024.2
    State     : Does not exist
    ==============================================================================
 
-As expected it does not exist, so need to create it.
+As expected, the workspace does not exist, so we need to create it.
 
 .. note::
 
    If for some reason the workspace does exist, say this tutorial was started,
-   but now wish to start over with a clean slate, it can be removed by
+   but you now wish to start over with a clean slate, it can be removed by
    ``$ hlsWs --remove``
 
 Now create the workspace.
@@ -642,7 +709,7 @@ Now create the workspace.
    ==============================================================================
    Workspace - Create
    ------------------
-   Workspace : <path/to>/hlsBs-examples/firmware/ex0/products/ws/2024.2
+   Workspace : <path_to>/hlsBs-examples/firmware/ex0/products/build/ws/2024.2
    State     : Created
    ==============================================================================
    Shutting down Vitis server running on port '41429'
@@ -650,24 +717,40 @@ Now create the workspace.
 The workspace has now been created.
 
 .. note::
-   Sorry this does take a bit of time, but this invokes the Vitis
-   utility to do the creation and anything involving Vitis is slow, even asking
-   for the version number.
+   The Vitis utilities doing the creation take a fair amount of time,
+   The design of Vitis means starting a time-consuming Vitis server, even
+   when asking for just the version number.
 
-hlsCfg - Configuration/Components Creation
-------------------------------------------
+   For the interested, the server is IO limited. In the case
+   of Vitis 2026.2, some 22,000 GETATTR were requested and 2,000 files
+   were opened to create what seems to be an in memory representation of
+   the attributes for all known FPGAs.
 
+   An attempt was made (see
+   `The Commands/hlsServer <https://slaclab.github.io/ruckus/hlsBs/index.html>`_) to amortize this by starting a persistent server. This was of limited
+   success. Only ``hlsWs --create`` and ``hlsCfg --create | --replace`` are
+   able to make use of this server. All stages that *hlsRun* invokes, start and
+   stop their own server. Given that *hlsWs* and *hlsCfg* are very close to
+   one-time project setup commands and the stages under *hlsRun* are run
+   multiple times, the value of the starting a persistent server is limited.
+   If one does *hlsWs* and *hlsCfg* many times, then the time can
+   be reduced from ~30 seconds to < 2 seconds by doing ``hlsServer --start``.
+
+
+
+hlsCfg - Configuration/Component Creation
+-----------------------------------------
 Before creating configuration files and components, check on their state.
-
 
    .. tip::
 
-      Doing a listing is useful when doing more complex multi-component projects,
-      allowing checking of the expected results. For this single component, it is
-      not as useful.
+      Doing a ``-list`` or ``--dry-run`` is useful when doing more complex
+      multi-component projects. It allows checking of the expected results
+      before doing something unintended. For this simple, single component,
+      it is not as useful.
 
-      Almost all commands also have *--dry-run* parameter to see what would have
-      been done.
+      Almost all commands also have a ``--dry-run`` parameter to see what would have
+      been done and many have a ``--list`` parameter.
 
 .. code-block:: bash
 
@@ -675,26 +758,26 @@ Before creating configuration files and components, check on their state.
    ==============================================================================
    Listing Configurations & Components
    -----------------------------------
-   Workspace           : <path/to>/hlsBs-examples/firmware/ex0/products/ws/2024.2
+   Workspace           : <path_to>/hlsBs-examples/firmware/ex0/products/build/ws/2024.2
    Vitis Version       : 2024.2
    Build time          : 20260625125755
-   Project.Root        : <path/to>/hlsBs-examples/firmware/ex0
-          .File        : <path/to>/hlsBs-examples/firmware/ex0/project/Streams.py
+   Project.Root        : <path_to>/hlsBs-examples/firmware/ex0
+          .File        : <path_to>/hlsBs-examples/firmware/ex0/project/Streams.py
    Components          : *
 
    Existing
         None
 
    Missing
-     1. Configuration  : <path/to>/hlsBs-examples/firmware/ex0/products/cfg/2024.2/stream.cfg
-        Component      : <path/to>/hlsBs-examples/firmware/ex0/products/ws/2024.2/stream
+     1. Configuration  : <path_to>/hlsBs-examples/firmware/ex0/products/build/cfg/2024.2/streams.cfg
+        Component      : <path_to>/hlsBs-examples/firmware/ex0/products/build/ws/2024.2/streams
 
    Cruft
         None
    ==============================================================================
 
 After some global information about the project setup, the listing classifies the
-configuration files and components into 3 categories
+configuration files and components into 3 categories:
 
 .. list-table:: Component Categories
    :header-rows: 1
@@ -706,11 +789,13 @@ configuration files and components into 3 categories
    * - Missing
      - Configuration files/components that are missing
    * - Cruft
-     - Configuration files/components present, but not defined by the project file.
+     - Configuration files/components present, but not defined by the Project File.
 
 The *Existing* and *Missing* are self-explanatory and, as expected, all are *Missing*.
 
-The *Cruft* category has been found to be useful.  Sooner or later, via typos, not cleaning up properly or changing the set in the project file, *Cruft* creeps in. For simple projects this is generally not an issue, but for multi-component projects it can be.
+The *Cruft* category has been found to be useful.  Sooner or later, via typos, not cleaning
+up properly or changing the set in the Project File, *Cruft* creeps in. For simple projects
+this is generally not an issue, but for multi-component projects it can be.
 
 .. note::
 
@@ -718,16 +803,20 @@ The *Cruft* category has been found to be useful.  Sooner or later, via typos, n
 
    - *--list* option can accept category qualifiers (*existing, missing, cruft*)
 
-     - *e.g.* ``--list=missing,cruft`` or ``list=e``  (abbreviations are excepted)
+      - *e.g.* ``--list=missing,cruft`` or ``--list=e`` (abbreviations are accepted)
 
   ..
 
-   - | Using a postional parameter, ``<selection>`` or
-     | the optional parameters ``--components=<selection>``
+   - | Using a positional parameter, ``<component-names>`` or
+     | the optional parameters ``--components=<component-names>``
 
-     - where ``selection`` can be an explicit, wildcarded or list of any
-       comma separated combination of component names. In this simple example,
-       the only component is *stream*.
+     - where ``component-names`` can be specified as
+
+       - an explicit string
+       - a wildcard
+       - list of any comma-separated combination of the above two
+
+     In this simple example, the only component is *stream*.
 
    ..
 
@@ -735,7 +824,7 @@ The *Cruft* category has been found to be useful.  Sooner or later, via typos, n
 
 ..
 
-   | If for some reason, categories other than **Missing** are not empty, clean the with
+   | If, for some reason, categories other than **Missing** are not empty, clean them with
    | ``$ hlsCfg '*' --clean``
 
 Now create the configurations/components.
@@ -747,41 +836,41 @@ Now create the configurations/components.
    ==============================================================================
    Creating Configuration + Component
    ----------------------------------
-   Workspace     : <path/to>/hlsBs-examples/firmware/ex0/products/ws/2024.2
+   Workspace     : <path_to>/hlsBs-examples/firmware/ex0/products/build/ws/2024.2
    Vitis Version : 2024.2
    Build time    : 20260625131240
-   Project.Root  : <path/to>/hlsBs-examples/firmware/ex0
-          .File  : <path/to>/hlsBs-examples/firmware/ex0/project/Streams.py
+   Project.Root  : <path_to>/hlsBs-examples/firmware/ex0
+          .File  : <path_to>/hlsBs-examples/firmware/ex0/project/Streams.py
    Components    : *
 
 
    Creating Missing -> Existing
-     1. Configuration : <path/to>/hlsBs-examples/firmware/ex0/products/cfg/2024.2/stream.cfg
-        Component     : <path/to>/hlsBs-examples/firmware/ex0/products/ws/2024.2/stream
+     1. Configuration : <path_to>/hlsBs-examples/firmware/ex0/products/build/cfg/2024.2/streams.cfg
+        Component     : <path_to>/hlsBs-examples/firmware/ex0/products/build/ws/2024.2/streams
    ==============================================================================
 
 The configuration file and component have now been created.
 
-2 flags of interest can be added
+Two flags of interest can be added:
 
 - *\-\-verbose*  Gives more complete information on the global context and
-  contents
-- *\-\-dry-run*  Tells what would have happened but does not do the action
+  contents.
+- *\-\-dry-run*  Tells what would have happened, but does not do the action.
 
 Additional actions are:
 
-- *--clean*    Removes configuration file(s) and component(s)
-- *--replace*  Replaces configuration file(s) and component(s)
+- *\-\-clean*    Removes configuration file(s) and component(s)
+- *\-\-replace*  Replaces configuration file(s) and component(s)
 
 All actions target a default category and component selection, but can be
-explicitly specified.
+explicitly specified:
 
-- The categoies by ``--<action>=<categories of interest>``
-- The components by positional parameters or ``--components=<selection>``
+- the categories by ``--<action>=<categories of interest>``
+- the components by positional parameters or ``--components=<selection>``
 
 The defaults are:
 
-.. list-table:: Default Categories By Action
+.. list-table:: Default Categories & Components By Action
    :header-rows: 1
 
    * - Action
@@ -799,7 +888,6 @@ The defaults are:
    * - clean
      - existing
      - no default
-
 
 Example:
 
@@ -819,17 +907,15 @@ specifications *a\** and *s\**
       # or
       $ hlsCfg --replace=e,m
 
-
 hlsRun - Output Products Creation
 ---------------------------------
-
 Once the workspace and configuration files and components have been
 created, **hlsWs** and **hlsCfg** have done their work and recede into
-the backwaters until needed again and **hlsRun** becomes the main command.
+the backwaters until needed again. **hlsRun** becomes the main command.
 
 **hlsRun** runs the various product creation stages either
-individually or in any combination that is permissible. (*e.g.*
-*cosim* cannot be run before *synthesis*.)
+individually or in any combination that is permissible -- *e.g.*
+*cosim* cannot be run before *synthesis*.
 
 .. list-table:: Run Stages
    :header-rows: 1
@@ -849,10 +935,8 @@ individually or in any combination that is permissible. (*e.g.*
    * - ip
      - Modifications of the .dcp and .zip files that have been found to be useful
 
-
-hlsRun --csim
-~~~~~~~~~~~~~
-
+hlsRun \-\-csim
+~~~~~~~~~~~~~~~
 To create/make the csim.exe
 
 .. code-block:: bash
@@ -864,11 +948,11 @@ make file.
 
 .. note::
 
-   The Vitis output is too extensive and uninformative and not included here.
+   The Vitis output is extensive and uninformative, so is not included here.
 
-The *--csim* qualifier accepts a list of *clean,make,run* to match your needs.
-They can be abbreviated to 1 character (*c,m,r*). If no list is specified, the
-default is *clean,make,run*.
+The *\-\-csim* qualifier accepts a list of *clean,make,run,all* to match your
+needs. They can be abbreviated to one character (*c,m,r,a*). If no list is
+specified, the default is *all*, *i.e.* *clean,make,run*.
 
 Once the make file has been created, **hlsBs** just uses it. This is much
 faster.  Try a *clean* and *make* just to observe. The *--verbose* flag was
@@ -876,15 +960,14 @@ added to show what happened.
 
 .. code-block:: bash
 
-   $ hlsRun --csim=c,m --verbose  # Clean, Make, Run may be abbreviated to s
-   single character
+   $ hlsRun --csim=c,m --verbose  # Clean, Make, Run may be abbreviated to single character
    ==============================================================================
-   Workspace         : <path/to/>/hlsBs-examples/firmware/ex0/products/ws/2024.2
+   Workspace         : <path_to>/hlsBs-examples/firmware/ex0/products/build/ws/2024.2
    Component
    Vitis Version     : 2024.2
    Build time        : 20260625140702
-   Project.Root      : <path/to/hlsBs-examples/firmware/ex0
-          .File      : <path/to/hlsBs-examples/firmware/ex0/project/Streams.py
+   Project.Root      : <path_to>/hlsBs-examples/firmware/ex0
+          .File      : <path_to>/hlsBs-examples/firmware/ex0/project/Streams.py
 
    Git    .repo      : hlsBs-examples
           .branch    : main
@@ -892,7 +975,7 @@ added to show what happened.
 
    Run CSim          : Clean,Make (fast)
    ----------------------------------------
-     1. Component           : <path/to>/hlsBs-examples/firmware/ex0/products/ws/2024.2/stream
+     1. Component    : <path_to>/hlsBs-examples/firmware/ex0/products/build/ws/2024.2/streams
         Removing
         obj/StreamsTb.o
         obj/StreamsHls.o
@@ -913,16 +996,16 @@ The next logical step is to run it.  Of course any combination of *clean*,
 
    $ hlsRun --csim=r
    ==============================================================================
-   Workspace         : <path/to>/hlsBs-examples/firmware/ex0/products/ws/2024.2
+   Workspace         : <path_to>/hlsBs-examples/firmware/ex0/products/build/ws/2024.2
    Component
    Vitis Version     : 2024.2
    Build time        : 20260625141032
-   Project.Root      : <path/to>/hlsBs-examples/firmware/ex0
-          .File      : <path/to>/hlsBs-examples/firmware/ex0/project/Streams.py
+   Project.Root      : <path_to>/hlsBs-examples/firmware/ex0
+          .File      : <path_to>/hlsBs-examples/firmware/ex0/project/Streams.py
 
    Run CSim          : Run (fast)
    ----------------------------------------
-     1. Component           : <path/to>/hlsBs-examples/firmware/ex0/products/ws/2024.2/stream
+     1. Component    : <path_to>/hlsBs-examples/firmware/ex0/products/build/ws/2024.2/streams
 
    Stream.source = Internal
          .incval =   0
@@ -940,24 +1023,25 @@ The next logical step is to run it.  Of course any combination of *clean*,
 
 .. warning::
 
-   If the configuration composition, (*e.g.* a new source file was added or
-   an existing one removed) that was used in building csim.exe, the
-   configuration file needs to be rebuilt.  When doing this the component
-   will be removed, taking the make file with it, so that when
-   **hlsRun \-\-csim** is executed, it will be have to go through the slow
-   Vitis method.
+   If the configuration composition substantially changes (*e.g.* a new source
+   file was added or an existing one removed), the configuration file needs to
+   be rebuilt.  When doing **hlsCfg \-\-replace**, the component will be removed,
+   taking the make file with it, so that when **hlsRun \-\-csim** is executed,
+   it will have to go through the slow Vitis method.
 
 .. note::
 
    **hlsBs** has been designed to use the slow method when no make file exists
-   and the fast method when it does.  Just in case there is a corner **hlsBs**
+   and the fast method when it does.  If there is a corner case **hlsBs** has
    missed, one can force the slow method by adding *\-\-slow*.  The default is
 
     - *make* file exists -> Use the fast method
-    - *make* file does not exists -> Use the slow method
+    - *make* file does not exist -> Use the slow method
 
 How Fast is Fast?
 ^^^^^^^^^^^^^^^^^
+These are the elapsed times for the 25 or so components in the SNL test suite. The
+total time was approximately 1.5 minutes vs 11 minutes for a *make*.
 
 .. list-table:: Run Slow vs Fast
    :header-rows: 1
@@ -981,7 +1065,7 @@ How Fast is Fast?
      -  .26s
      - |
        | Vitis (slow method) always remakes the make file
-       | Wonder the purpose of a make file.
+       | The purpose of the make file is unclear.
        | Fast only does what it is told.
    * - run
      - 9.9s
@@ -996,15 +1080,18 @@ How Fast is Fast?
      -  2.5s
      -
 
-hlsRun [ --synthesis \| --cosim \| --package \| --implemntation \|
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The time savings is in avoiding the Vitis CSIM utility that starts and stops
+the Vitis server, a ~30 second overhead for each invocation.
 
+
+hlsRun [ --synthesis \| --cosim \| --package \| --implementation \|
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Can now create these products. Unfortunately there is no *fast* method. These
 all invoke **Vitis** or **Vivado**, so get your favorite beverage.
 
 .. admonition:: Recommendation
 
-   While all can be combined on a single command, *.i.e.*
+   While all can be combined in a single command, *i.e.*
 
    .. code-block:: bash
 
@@ -1012,16 +1099,17 @@ all invoke **Vitis** or **Vivado**, so get your favorite beverage.
        ...or...
       $ hlsRun --all --exclude=csim,ip
 
-   it is not recommended unless this is a remake of a known working component.
-   The amount of output makes it very easy to miss warning/error messages.
-   **hlsBs** has tried to abort the sequence on error, but never hurts to check.
+   it is not recommended unless this is a remake of the components in a known
+   working project. The amount of output makes it very easy to miss warning/error
+   messages. **hlsBs** tries to abort the sequence on error, but it never hurts
+   to check.
 
-hlsRun --ip=zip,dcp
-^^^^^^^^^^^^^^^^^^^
+hlsRun \-\-ip=zip,dcp
+~~~~~~~~~~~~~~~~~~~~~
 
-This stage selectively produces 2 output products that have been found to be
-useful.  They are modifications of the standard Vitis/Vivado *.dcp* and *.zip*
-build products. The default is to produce both.
+This stage selectively produces two output products that have been found to be
+useful.  These products are modifications of the standard Vitis/Vivado *.dcp*
+and *.zip* build products. The default is to produce both.
 
 - Renaming the internal name carried in *.dcp* file (from the
   *\-\-implementation* stage)
@@ -1030,55 +1118,54 @@ build products. The default is to produce both.
   - This makes it difficult/impossible when the final FPGA image is composed
     of multiple *.dcp* files
   - This gives the ability to uniquely name it.
-    
+
     - The default is after the component, but can be user determined.
 
 ..
 
 - Modify the families of acceptable FPGAs this can run on contained in the
-  *.zip* file (from the *--package* stage).
+  *.zip* file (from the *\-\-package* stage).
 
   - At times the same FPGA image can be run on different families of FPGAs.
   - The knowledgeable user can set this set of families.
-  - While *family* has a default, it may not be appropriate. It is the one parameter here that likely should not be defaulted.
+  - While *family* has a default, it may not be appropriate.
 
-Given the time involved in producing the original *.dcp* and *.zip*, by just modifying this file rather creating mulitple versions, this can save a lot of time. One is also assured it is the same image with just a name change.
+    - It is the one parameter here that likely should not be defaulted.
 
-.. note
+Given the time involved in producing the original *.dcp* and *.zip*, by just modifying
+this file rather than creating multiple versions, this can save a lot of time. One is
+also assured it is the same image with just a name change.
 
-   Using the usual output directory structure, these files are placed outside
-   the build directory, a directory that generally is **not** committed to
-   *git*.  By being placed outside of the build directory, unless an explicit
+.. note::
+
+   Using the default output directory structure, these files are placed outside
+   the *build/* directory. The *build/* directory is generally **not** committed to
+   *git*.  By being placed outside of the *build/* directory, unless an explicit
    entry is placed in *.gitignore*, these files will be committed to *git*.
 
-   This is by design.
-   - They are time-wish very expensive
-   - Because of this, make sure such files have the *lfs* attribute set.
+   This is by design:
 
+   - Time-wise, they are very expensive to produce.
+   - Because of these files are large, make sure such files have the *lfs* attribute set.
 
-Additional Commmands
---------------------
-
+Additional Commands
+-------------------
 These commands are less commonly used, but are very handy when they are needed.
-
 
 hlsExe, hlsGdb
 ~~~~~~~~~~~~~~
+These are used when developing, debugging or verifying *one* specific component
+and, as such, differ from **hlsRun \-\-csim** which targets a user-specified *set*
+of components.
 
-These 2 commands are used when developing, debugging or verifying a specific component
-and, as such, differ from **hlsRun --csim** which targets a user specified set of
-components.
-
-   A very useful feature of these 2 commands is the ability to modify the
-   command line options,  for example, changing the number of tests or the test
+   A very useful feature of these two commands is the ability to modify the
+   command-line options, for example, changing the number of tests or the test
    vectors as opposed to ``hlsRun`` which always uses the *csim_argv* in the
-   configuration file as the source of the command line parameters.
+   configuration file as the source of the command-line parameters.
 
-   There is a lot more to this feature, see :ref:`ex6 <ex6-label>`.
+   There is a lot more to this feature, see :ref:`ex7 <ex7-label>`.
 
-Example:
-
-Change the default number of tests from 5 to 6.
+Example: Change the default number of tests from 5 to 6.
 
 .. code-block:: bash
 
@@ -1096,7 +1183,7 @@ Change the default number of tests from 5 to 6.
      4. Success
      5. Success
 
-**hlsGdb** works similarly, except it invokes the gdb on the *csim.exe*.
+**hlsGdb** works similarly, except it invokes gdb on *csim.exe*.
 
 Example:
 
@@ -1135,89 +1222,146 @@ Example:
    [Inferior 1 (process 2361373) exited normally]
    (gdb) quit
 
-
 hlsBs
 ~~~~~
-
 Prints a manpage giving a brief summary and description of all the **hlsBs** commands.
 
-  .. code-block:: bash
+.. code-block:: bash
 
-     $ hlsBs
+   $ hlsBs
 
-It attempts to capture a highly condensed version of this document, but it is still
-to extensive to be included here.
+It is a highly condensed version of this document, but does document the
+options for the simpler commands.
+
+  - While condensed, it is still too extensive to be included here. Try it.
+
+hlsBsInfo
+~~~~~~~~~
+Prints information about the version of **hlsBs** itself.
+
+.. code-block:: bash
+
+   $ hlsBsInfo --print
+
+   HlsBs.version    : v1.1.0
+        .author     : JJRussell
+        .email      : russell@slac.stanford.edu
+        .timestamp  : 1795033374
+        .commit     : 2026-11-18 12:22:54
+
+  $ hlsBsInfo --version
+  v1.1.0
 
 hlsCtx
 ~~~~~~
-
-This displays the hidden context used by **hlsBs**, namely values of  environment
+This displays the hidden context used by **hlsBs**, namely values of environment
 variables it uses
 
-  .. code-block:: bash
+.. parsed-literal::
 
-     $ hlsCtx
-     HLSBS Project environment variables
-     HLSBS_ROOT           = <path-to>/hlsBs-examples/firmware/submodules/ruckus/vitis/hlsBs
-     HLSBS_XILINX_SETUP   = <path-to-xilinx-tools>/${version}
-     HLSBS_XILINX_VERSION = 2024.2
-     HLSBS_PROJECT        = <path-to>/hlsBs-examples/firmware/ex0/project/Streams.py
+   $ hlsCtx
+
+   **HLSBS Project Environment Variables**
+   HLSBS_ROOT           = <path_to>/hlsBs-examples/firmware/submodules/ruckus/vitis/hlsBs
+   HLSBS_VERSION        = v1.1.0
+   HLSBS_XILINX_SETUP   = <path_to>/tools/xilinx/${version}
+   HLSBS_XILINX_VERSION = 2024.2
+   HLSBS_PROJECT        = <path_to>/hlsBs-examples/firmware/ex0/project/Streams.py
+
+
+hlsServer
+~~~~~~~~~
+Starts/Stops/Queries a persistent Vitis server.
+
+.. code-block:: bash
+
+   $ hlsServer --start
+   hlsServer started: pid=3552688 port=49213 version=2024.2 log=~/.hlsBs/server-2024.2.log
+   hlsServer warming up: triggering the server\'s one-time device-family init so it is paid now rather than on your first hlsCfg/hlsComp.
+                     (~1-2 min on a cold node; use --no-warmup to skip)
+   Vitis client connected to server already running on port '49213'.
+   hlsServer warmup complete (22.9s).
+
+   $ hlsServer --status
+
+   hlsServer status:
+     pid            : 3552688
+     port           : 49213  (reachable)
+     xilinx_version : 2024.2
+     uptime         : 0h01m06s
+     log            : ~/.hlsBs/server-2024.2.log
+
+   $ hlsServer --stop
+   hlsServer stopped: pid=3552688 port=49213
+
+A persistent server reduces the time of *hlsWs* and *hlsCfg* creation from
+~30 seconds < 2 seconds.  Unfortunately it is ignored by the various stages
+the *hlsRun* invokes.  These stages all start and stop their own server.
+
+.. tip::
+
+   If used, periodically clean-up the *~/.hlsBs* directory. It can get quite
+   large.
 
 hlsGui
 ~~~~~~
-
 Once the configuration files and components have been created, if desired,
 the Vitis GUI can be activated by
 
-  .. code-block:: bash
+.. code-block:: bash
 
-     $ hlsGui
+   $ hlsGui
 
-It will use the workspace as defined by and in this priority order
+It will use the workspace as defined in this priority order:
 
-- The command line parameter ``--workspace=<workspace>``
-- The environment variable HLSBS_WORKSPACE
-- The project file
+- The command line parameter, ``--workspace=<workspace>``
+- The environment variable, HLSBS_WORKSPACE
+- The Project File
 
-One can use the Vitis IDE/GUI as usual on the **hlsBs** created configuration files
-and components.
+One can use the Vitis IDE/GUI as usual on the **hlsBs** created configuration
+files and components.
 
 .. _project_file-label:
 
 The Project File
 ================
+This important file contains all the information necessary to produce the
+various products, *i.e.* the workspace, configuration files, components,
+*etc.*, and where to place them in the directory structure.
 
-This important file contains all the information necessary to produce the various products, *i.e.* the workspace, configuration files, components, *etc* and where to place them in the directory structure.
-
-The general features are documented in the reference manual, *hlsBs_ref*, found in the
-`ruckus <https://github.com/slaclab/ruckus>`_ repository. But, much as one cannot
-document all that a programming language can do (it is open-ended), it is impossible to
-document all that can be done with the project file. There are many ways to
-*skin-the-cat*. The fallback is to present a number of examples showing what is
-possible.
+The general features are documented in the
+`hlsBs Reference Manual <https://slaclab.github.io/ruckus/hlsBs/index.html>`_
+within the
+`ruckus <https://github.com/slaclab/ruckus>`_ repository's documentation.
+It is a Python file so, much as one cannot document all that a programming
+language can do (it is open-ended), it is impossible to document all that
+can be done with the Project File. There are many ways to *skin the cat*.
+The fallback is to present a number of examples showing what is possible.
 
 .. warning::
 
-   Try not to merely clone these examples. Avoid shoehorning in a
-   complicated project into one of these fairly simple examples.
+   Avoid shoehorning a complicated project into one of these fairly simple
+   examples.
 
-   **hlsBs**'s project file is Python, so it is capable of so much more. Hopefully
-   concepts presented in these examples are orthogonal and straight-forward, so
+   **hlsBs**'s Project File, being Python, is capable of so much more. Hopefully
+   concepts presented in these examples are simple and orthogonal, so
    that once they are understood, mixing and matching are straight-forward.
 
-Rather than annotate the Project files in this document, they have been verbosely
-internally documented. Each example illustrates and explains its new feature.
-
+Rather than being annotated in this document, the *hlsBs-examples*'
+Project Files have been extensively internally documented. Each example
+illustrates and explains its new feature.
 
 .. note::
+   The `hlsBs Reference Manual <https://slaclab.github.io/ruckus/hlsBs/index.html>`_
+   within the `ruckus <https://github.com/slaclab/ruckus>`_ repository's documentation
+   more completely and formally documents all the features with an (non-working) example
+   Project File.
 
-   The reference manual `ruckus <https://github.com/slaclab/ruckus>`_ more
-   completely and formally documents all the features  with an (admittedly an
-   non-working, it is meant only to illustrate) example project file.
+The examples are:
 
-The examples are
+.. _example_descriptions-label:
 
-.. list-table::
+.. list-table:: Example Descriptions
    :header-rows: 1
 
    * - Project
@@ -1226,173 +1370,200 @@ The examples are
      - | Basic one component generator for a project with
        |
        | 1 test bench file
-       | 1 hls file
+       | 1 hls synthesis file
        | 1 include path
        | 1 target FPGA
-   * - ex1
+   * - :ref:`ex1 <ex1-label>`
      - | 2 components
-       | Same code targeting 2 FPGAs
-   * - ex2
-     - | 4 components,
-       | 2 sets of build codes
-       | 2 FPGA targets
-   * - ex3
-     - | Uses normal file wildcarding to cox the preprocessor into #including
+       | Same code as ex0, but targeting 2 FPGAs
+   * - :ref:`ex2 <ex2-label>`
+     - | Daisy-chained project
+       |
+       | 2 different builds
+       | Build 0, targets 2 FPGAs
+       | Build 1, targets 1 FPGA
+       | Yielding         3 components
+   * - :ref:`ex3 <ex3-label>`
+     - | Uses normal file wildcarding to coax the preprocessor into #including
        | these files into the test bench source code at compile time.
        |
        | Each wildcarded file produces a uniquely named component.
-   * - ex4
-     - | Uses values from a list to #define preprocessor macro names.
+   * - :ref:`ex4 <ex4-label>`
+     - | Uses values from lists to create two #define preprocessor macro names.
        |
        | Each value in the list produces a uniquely named component.
-   * - ex5
+   * - :ref:`ex5 <ex5-label>`
      - | Combines
        |   - the wildcarding include file feature of ex3
        |   - the macro definitions of ex4
-   * - ex6
+   * - :ref:`ex6 <ex6-label>`
+     - | ex5 using defaults for many of the parameters
+   * - :ref:`ex7 <ex7-label>`
      - | Demonstrates techniques of entering command line parameters
-       |    - via an environment variable specified in the project file
+       |    - via an environment variable specified in the Project File
        |    - via a parameter file
        |    - directly on the command line
 
 
-It is worth noting the practical difference between the *#include* and *#define*
-methods of generating multiple variations of the same base component
+While the **hlsBs** commands for doing *ex0* were documented, its
+`Project File <../../../firmware/ex0/project/Streams.py>`_ was
+not covered in this documentation. The reader should take a moment to look at
+that file before moving on to the *ex1* example.
 
-    - The *#include* method is open-ended. Adding more include files that satisfy
-      the wildcarding generates new components without touching any code or the
-      Project file.
-
-    ..
-
-    - The *#define* often requires cooperation between the values defined in the
-      Project file and the use of macro values in the code.
-
-      - With some imagination, the project file could read the values from a file,
-      - Except for very simple use cases, it is hard to avoid littering the source
-        code with *#if #elif #endif*'s, essentially casing on the macro value.
-
-    ..
-
-    - The reference manual makes a case, that while both can accomplish almost
-      all the same goals, the *#include* of a file is more flexible and easier
-      to extend.  It also encourages an almost compile time API on how the
-      include file should be structured, essentially using the include files
-      akin to a plug-in.
-
-  - Both have their uses and can be used separately or in combination.
-
-  ..
-
-  - In this very simple usage, each include file or value defines a new seed
-    value that is added to a stream
-
-    - A more sophisicated usage would be define
-
-      - Constants to set the values of pragmas
-      - Provide different implementation of some algorithm
-
-Having done *ex0*, now explore *ex1*.
+.. _ex1-label:
 
 ex1
 ---
+The `ex1 Project File <../../../firmware/ex1/project/Streams.py>`_ is the
+*ex0* Project File changed to have two FPGA targets for the same code. In this example,
+only the FPGA clock speed is different.
 
-Select this project
+#. Select this project
 
-.. code-block:: bash
+   .. code-block:: bash
 
-   $ exSelect ex1
+      $ exSelect ex1
 
-and create its workspace
+#. Create its workspace
 
-.. code-block:: bash
+   .. code-block:: bash
 
-   $ hlsWs --create
+      $ hlsWs --create
 
-*ex1* is just the *ex0* project file changed to have 2 FPGA targets for the same code.
-In this example, only FPGA clock speed is different.
+#. | Before creating the configuration files, examine the Project File modifications.
+   | This designates two FPGAs in the Project File.
 
-.. code-block:: python
+   .. code-block:: python
 
-                       #                Id                    Part  Clock  Uncertainity
-       fpgas        = ( Product.Fpga ('6ns', 'xcku115-flvb2104-2-i',   '6',        None),
-                        Product.Fpga ('5ns', 'xcku115-flvb2104-2-i',   '5',        None))
+      #                         Id                    Part  Clock   Uncertainty
+      fpgas = ( Product.Fpga ('6ns', 'xcku115-flvb2104-2-i',   '6',        None),
+                Product.Fpga ('5ns', 'xcku115-flvb2104-2-i',   '5',        None))
 
-Form the set of contributors by binding the build definition and the FPGAs.
+   ..
 
-.. code-block:: python
+   The *uncertainty* specified as *None* implies *use the Vitis HLS defaults*.
 
-       contributors = (Product.CtbBuilds ('build',  build),
-                       Product.CtbFpgas  ('fpga',   fpgas))
+#. | Form the set of contributors by binding the build definition and the FPGAs.
+   | Identical to *ex0*, but here for continuity.
 
-..
+   .. code-block:: python
 
-  There must be a *CtbBuilds* and a *CfgFpgas* and they must be in that order.
+      contributors = Product.Contributors (Product.CtbBuilds ('build',  build),
+                                           Product.CtbFpgas  ('fpga',   fpgas))
 
-Modify the template defining the configuration file path to produce a unique name.
-Here the *fpga.id* (*6ns* or *5ns*) is used to accomplish this and also to convey
-meaning in the name.
+   ..
 
-.. code-block:: python
 
-       # --------------------------------------------------
-       # Configuration file name template
-       # Makes  products/cfg/{vitis_version}/{build_id}.cfg
-       #  e.g.  products/cfg/2024.2/streams-5ns.cfg
-       #
-       # If not specified
-       #   - The directory is project.cfg_root
-       #   - The extension is 'cfg'
-       # --------------------------------------------------
-       cfg_template = Product.CfgTemplate (prefix   = 'cfg',
-                                           template = '{build.id}-{fpga.id}'))
+   There must be a *CtbBuilds* and a *CtbFpgas*, and they must be in that order.
+   Of course one could use the keywords *ctb_builds=* and *ctb_fpgas=* to
+   avoiding ordering conventions.
 
-3 symbolic names have be used
+#. Modify the Component Name Template
 
-- {*vitis.version*} - The Vitis Version number, *i.e.* 2024.2, 2025.1, *etc* ...
-- {*build.id*}      - An identifier for the specific build that is being used.
+   This defines the component template to produce a unique name using
+   the *fpga.id* (*6ns* or *5ns*) to accomplish this and also to convey
+   meaning to the component's name.
 
-  - The *build* prefix on '{*build*\.id}' is user defined; it is the string '*build*'
-    in the components definition
+   .. code-block:: python
 
-- {fpga.id}       - A user assigned identifier for the specific FPGA; think of it as
-  a nickname. Including the *fpga.id* makes the configuration name unique. Other
-  FPGA attributes listed below could also be used, provided they make the
-  configuration file path unique.
+      # --------------------------------------------------
+      # Component name template
+      # Makes  <workspace>/{build_id}-{fpga.id}
+      #  e.g.  products/build/ws/2024.2/streams-5ns
+      # --------------------------------------------------
+      cmp_template = Product.CmpTemplate (prefix   = 'cmp',
+                                          template = '{build.id}-{fpga.id}')
 
-  - The *fpga* prefix is user defined - it is the string '*fpga*' in the components
-    definition. The complete list of FPGA attributes are
+   ..
 
-    - *fpga* - The full FPGA class (not terribly useful in this usage)
-    - *fpga.part*  - The specfic FPGA part
-    - *fpga.clock* - The FPGA clock
-    - *fpga.uncertainity* - The FPGA clock uncertainity
-    - *fpga.id*   - An arbitrary string to identify this FPGA specification
-      (the '*6ns*' or '*5ns*').
+   Two *Product Parameters* (a new important concept) have been used.
 
- .. admonition:: Recommendation
-    :class: tip
+        .. note::
 
-    While the *fpga.id* string can be anything, but given that it is often used in
-    composing file paths, it is recommended to stick with the usual alphanumerics
-    and limit symbols to '-' and '_'. Because the *fgpa.uncertainity* can contain
-    *'+', '%', etc.*, it is not recommended to be used in the *cfg_template*. Better
-    to reexpress it in a more canonical form in the 'fpga.id'.
+           A *Product Parameter* is effectively a variable holding the actual
+           value for the product currently being built. The various
+           contributors all define a set of *Product Parameters*, *e.g.* the
+           :ref:`FPGA Product Parameters <fpga_product_parameters-label>`. The
+           collection of all *Product Parameters* act much like a Python class
+           that is pure data, no methods. See the
+           `hlsBs Reference Manual <https://slaclab.github.io/ruckus/hlsBs/index.html>`_
+           for more on *Product Parameters*.
 
-.. note::
+   - {*build.id*}    - The identifier for the specific build that is being used.
 
-   In this example the component name is taken from the configuration name. It could
-   be reversed.  This ordering was chosen since the configuration file name need not
-   be unique, only its path.  For example, the *fpga.id* could have been used as
-   directory with only the *build.id* specifying the configuration file name.
+      - The prefix, *build*, in *'{build.id}'* is user defined - it is the
+        string '*build*', the first parameter, in the *Product.CtbBuilds*
+        definition.
 
-   While the configuration name and component name are entirely independent, sanity
-   suggests making them related.
+   - {*fpga.id*}     - The user-assigned identifier for the specific FPGA;
+     think of it as a nickname.
+
+     - The prefix, *fpga* on *'{fpga.id}'* is user defined - it is the string
+       '*fpga*', the first parameter, in the *Product.CtbFpgas* definition.
+
+   ..
+
+   .. _fpga_product_parameters-label:
+
+   - The complete set of FPGA Product Parameters is listed below and could
+     also be used, provided they make the configuration file path unique.
+     They also can be used to make the names more descriptive.
+
+     .. list-table:: FPGA Product Parameters
+        :header-rows: 1
+
+        * - Prefix
+          - Attribute
+          - Product Parameter
+          - Value0
+          - Value1
+        * - fpga
+          - id
+          - fpga.id
+          - 6ns
+          - 5ns
+        * -
+          - part
+          - fpga.part
+          - xcku115-flvb2104-2-i
+          - xcku115-flvb2104-2-i
+        * -
+          - clock
+          - fpga.clock
+          - 6
+          - 5
+        * -
+          - uncertainty
+          - fpga.uncertainty
+          - None
+          - None
+
+    In this example the configuration name is taken from the component name.
+    It could be reversed. This ordering was chosen since the component name
+    must be unique, whereas only the configuration path name need be unique.
+    For example, the *fpga.id* could have been used as a directory with only
+    the *build.id* specifying the configuration file name.
+
+    Deriving the configuration file path from the component name seems more
+    natural, but is personal preference.
+
+    While the configuration name and component name are entirely independent,
+    sanity suggests making them related.
+
+    .. tip::
+
+       While the *fpga.id* string can be anything, given that it is often used
+       in composing file paths, it is recommended to stick with the usual
+       alphanumerics and limit symbols to '-' and '_'. Because the
+       *fpga.uncertainty* can contain *'+', '%', etc.*, it is not recommended
+       for use in the *cfg_template*. Better to re-express it in a more
+       canonical form in the *fpga.id*.
+
 
 hlsCfg
 ~~~~~~
-
-Assuming **hlsWs** has created the *ex1* workspace, to create the 2 configuration files and their respective components
+Assuming **hlsWs** has created the *ex1* workspace, create the two
+configuration files and their respective components as follows.
 
 .. code-block:: bash
 
@@ -1401,230 +1572,338 @@ Assuming **hlsWs** has created the *ex1* workspace, to create the 2 configuratio
    ==============================================================================
    Creating Configuration + Component
    ----------------------------------
-   Workspace     :<path_to>/hlsBs-examples/firmware/ex1/products/ws/2024.2
+   Workspace     : <path_to>/hlsBs-examples/firmware/ex1/products/build/ws/2024.2
    Vitis Version : 2024.2
    Build time    : 20260629124319
-   Project.Root  :<path_to>/hlsBs-examples/firmware/ex1
-          .File  :<path_to>/hlsBs-examples/firmware/ex1/project/Streams.py
+   Project.Root  : <path_to>/hlsBs-examples/firmware/ex1
+          .File  : <path_to>/hlsBs-examples/firmware/ex1/project/Streams.py
    Components    : ['*']
 
    Creating Missing -> Existing
-     1. Configuration :<path_to>/hlsBs-examples/firmware/ex1/products/cfg/2024.2/stream-5ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex1/products/ws/2024.2/stream-5ns
+     1. Configuration : <path_to>/hlsBs-examples/firmware/ex1/products/build/cfg/2024.2/streams-5ns.cfg
+        Component     : <path_to>/hlsBs-examples/firmware/ex1/products/build/ws/2024.2/streams-5ns
 
-     2. Configuration :<path_to>/hlsBs-examples/firmware/ex1/products/cfg/2024.2/stream-6ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex1/products/ws/2024.2/stream-6ns
+     2. Configuration : <path_to>/hlsBs-examples/firmware/ex1/products/build/cfg/2024.2/streams-6ns.cfg
+        Component     : <path_to>/hlsBs-examples/firmware/ex1/products/build/ws/2024.2/streams-6ns
    ==============================================================================
    Shutting down Vitis server running on port '41953'
 
-As expected, the 2 configuration files and components have been created. Note how the naming matches the template.
+As expected, the two configuration files and components are created. Note how the
+naming matches the templates.
 
 hlsRun
 ~~~~~~
 
-To demonstrate a feature of **hlsBs**, **hlsRun** can target a single component or group of components. The following commands all build stream-6ns
+To demonstrate a feature of **hlsBs**, **hlsRun** can target a single component or
+group of components. The following commands all create the make file and build
+the *csim.exe* for the *streams-6ns* component.
 
 .. code-block:: bash
 
-   $ hlsRun stream-6ns --csim=m    # Explicit component name
-   $ hlsRun '*-6ns' --csim=m       # Wildcard the component name. The '' to prevents the shell from doing the wildcarding
+   $ hlsRun streams-6ns --csim=m   # Explicit component name
+   $ hlsRun '*-6ns' --csim=m       # Wildcard the component name. The '' prevents the shell from doing the wildcarding
    $ hlsRun --comp=*-6ns --csim=m  # Safer way to prevent the shell from doing the wildcarding
    ==============================================================================
-   Workspace         :<path_to>/hlsBs-examples/firmware/ex1/products/ws/2024.2
+   Workspace         : <path_to>/hlsBs-examples/firmware/ex1/products/build/ws/2024.2
    Component         : ['*-6ns']
    Vitis Version     : 2024.2
    Build time        : 20260629125145
-   Project.Root      :<path_to>/hlsBs-examples/firmware/ex1
-          .File      :<path_to>/hlsBs-examples/firmware/ex1/project/Streams.py
-   Components        : ['*6ns']
+   Project.Root      : <path_to>/hlsBs-examples/firmware/ex1
+          .File      : <path_to>/hlsBs-examples/firmware/ex1/project/Streams.py
+   Components        : ['*-6ns']
 
    Run CSim          : Make (fast)
    ----------------------------------------
-     1. Component           :<path_to>/hlsBs-examples/firmware/ex1/products/ws/2024.2/stream-6ns
+     1. Component    : <path_to>/hlsBs-examples/firmware/ex1/products/build/ws/2024.2/streams-6ns
+     .
      .
      .
 
-Without a component specification, the default is to apply the specified action
+Without the component specification, the default is to apply the specified action
 (here ``--csim=m``) to all existing components.
 
-Handy options to remember which configuration/components exist are:
+Handy options to remember which configuration/components exist when the exact
+component name is forgotten or mistyped are:
 
 .. code-block:: bash
 
    $ hlsCfg --list           # Full listing of the existing, missing and cruft
    $ hlsCfg --list=existing  # Full listing of only the existing
-   $ hlsRun --list           # Short listing of only the existing components
+   $ hlsRun --list           # Short listing of only the existing components names
 
+
+In addition, **hlsRun** will provide both a complete list and a list of
+suggestions which are close matches if a non-existent component name is used.
+Useful when there are many components in the project and their name escapes you.
+
+.. _ex2-label:
 
 ex2
 ---
+The `ex2 Project File <../../../firmware/ex2/project/Streams.py>`_ shows how to
+use two separate *Product.Builds*, each paired with its own distinct FPGA(s).
 
-Select the *ex2* project and create its workspace
+   A potential use case would be a chained processing involving
 
-.. code-block:: bash
+   - one FPGA processing the input data
+   - the next FPGA in the chain processing the output of the first, *etc.*
 
-   $ exSelect ex2
-   $ hlsWs --create
+   with each FPGA using different *HLS* processing code.
 
-The *ex2* project defines
+   - The two builds can easily target any FPGA or set of FPGAs
+   - The set of targeted FPGAs in the two builds are completely independent.
 
-- 2 different builds (code sets)
-- 2 FPGA configurations
-- Yielding 4 components.
+   The *ex2* project defines
 
-The FPGA specification is as the last example, but the *Builds* is now a tuple
-(lists also work). In this fabricated example the builds are the same. In a
-realistic example these would be different.
+   - 2 different builds (code sets)
+   - First build targets 2 FPGAs
+   - Second build targets 1 FPGA
+   - Total of 3 components
 
-  A potential use case would be a chained processing involving
-  
-  - one FPGA processing its data
-  - the next FPGA in the chain processing the output of the first, etc
+#. Select the *ex2* project and create its workspace.
 
-  with each FPGA using different *HLS* processing code.
+   .. code-block:: bash
 
-.. code-block:: python
+      $ exSelect ex2
+      $ hlsWs --create
 
-       ctb_builds   = Product.CtbBuilds ('build', (buildA, buildB))
+   The relevant modifications in
+   `ex2 Project File <../../../firmware/ex2/project/Streams.py>`_ are shown next.
 
-The remainder of the project file stays the same.
+#. Define the builds
+
+   .. code-block:: python
+
+      ctb_builds = (Product.CtbBuilds ('build', buildA),
+                    Product.CtbBuilds ('build', buildB))
+
+   These could have also been defined separately
+
+   .. code-block:: python
+
+      ctb_buildA = Product.CtbBuilds ('build', buildA)
+      ctb_buildB = Product.CtbBuilds ('build', buildB)
+
+   The advantage of the tuple definitions is that build references below have been
+   indexed just like the *fpgas*.
+
+
+#. Pair the builds with their targeted FPGAs
+
+   .. code-block:: python
+
+      contributors = ( Product.Contributors (ctb_builds[0], ctb_fpgas),
+                       Product.Contributors (ctb_builds[1], ctb_fpgas[1]) )
+
+   This illustrates that *build 0* targets both FPGA contributors and *build 1*
+   only FPGA contributor #1.  Of course, there can be any number in the chain.
+   In this example, there are 2. Using the tuple/list format allows one to
+   construct arbitrary chains with a Python loop.  Admittedly, maybe not that
+   interesting, since any real project likely has a fixed-length processing
+   chain.
+
+   .. note::
+      Python lists also work.  Python tuples seem more appropriate since they
+      are unmodifiable.
+
+   The remainder of the Project File stays the same. The take-away -- the
+   syntax of the Project File tries to make it easy to modify only what needs
+   to be modified.
+
 
 hlsCfg
 ~~~~~~
-
-Assuming the workspace has been created, create the 4 components
+Assuming the workspace has been created, create the 3 components
 
 .. code-block:: bash
 
-   $ hlsCfg --create
+   $ hlsCfg --create '*'
+   Vitis Server started on port '43943'.
    ==============================================================================
    Creating Configuration + Component
    ----------------------------------
-   Workspace     : <path_to>/hlsBs-examples/firmware/ex2/products/ws/2024.2
+   Workspace     : <path_to>/hlsBs-examples/firmware/ex2/products/build/ws/2024.2
    Vitis Version : 2024.2
-   Build time    : 20260629130941
+   Build time    : 20260925163018
    Project.Root  : <path_to>/sandbox/hlsBs-examples/firmware/ex2
-          .File  : <path_to>/sandbox/hlsBs-examples/firmware/ex2/project/Streams.py
-   Components    : ['*']
-
+          .File  : <path_to>/hlsBs-examples/firmware/ex2/project/Streams.py
+   Components    : *
 
    Creating Missing -> Existing
-     1. Configuration :<path_to>/hlsBs-examples/firmware/ex2/products/cfg/2024.2/streamA-5ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex2/products/ws/2024.2/streamA-5ns
+   1. Configuration : <path_to>/hlsBs-examples/firmware/ex2/products/build/cfg/2024.2/streamA-5ns.cfg
+      Component     : <path_to>/hlsBs-examples/firmware/ex2/products/build/ws/2024.2/streamA-5ns
 
-     2. Configuration :<path_to>/hlsBs-examples/firmware/ex2/products/cfg/2024.2/streamA-6ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex2/products/ws/2024.2/streamA-6ns
+   2. Configuration : <path_to>/hlsBs-examples/firmware/ex2/products/build/cfg/2024.2/streamA-6ns.cfg
+      Component     : <path_to>/hlsBs-examples/firmware/ex2/products/build/ws/2024.2/streamA-6ns
 
-     3. Configuration :<path_to>/hlsBs-examples/firmware/ex2/products/cfg/2024.2/streamB-5ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex2/products/ws/2024.2/streamB-5ns
-
-     4. Configuration :<path_to>/hlsBs-examples/firmware/ex2/products/cfg/2024.2/streamB-6ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex2/products/ws/2024.2/streamB-6ns
+   3. Configuration : <path_to>/hlsBs-examples/firmware/ex2/products/build/cfg/2024.2/streamB-5ns.cfg
+      Component     : <path_to>/hlsBs-examples/firmware/ex2/products/build/ws/2024.2/streamB-5ns
    ==============================================================================
+   Shutting down Vitis server running on port '43943'
 
-The same configuration file path template has been used, but the names of the 2 builds are *streamA* and *streamB*, each built with the 2 FPGA configurations.
+..
+   For some reason the sphinx render decided to make the following line bold
+   The below is a hack to kill the bold
+..
+
+
+  | The 3 components are as expected, with
+  |  - *buildA* targeting 2 FPGAs (#1 & #2)
+  |  - *buildB* targeting 1 FPGA  (#3)
 
 hlsRun
 ~~~~~~
-
-Suppose all 4 have been built and had csim successfully run, but the synthesis is failing for the 5ns version of each. Might try something like:
+Since component #3 uses a different build and targets a different FPGA, issues --
+such as a bug in the code -- can arise, even when #1 and #2 succeed. This illustrates
+how to explicitly target component #3:
 
 .. code-block:: bash
 
-   $ hlsRun --comp=*5ns --syn --verbose
+   $ hlsRun --comp=streamB-5ns --syn --verbose
 
-or you wish to just rebuild csim.exe for streamA variations
+If you wish to just rebuild *csim.exe* for *streamA* variations
 
 .. code-block:: bash
 
    $ hlsRun --comp=streamA* --csim=m
 
-This selection of components (it can be any list of wildcards and explicit definitions) is a general feature.  The *--dry-run* option is available on most commands to see what would have happened.  It is useful when a project has many targets as a quick check that the targeted components are as intended.
+The selection of components (it can be any list of wildcards and explicit definitions)
+is a general feature.
+
+  The *--dry-run* option is available on most commands to see what would have happened.
+  It is useful when a project has many targets as a quick check that the targeted
+  components are as intended.
+
+
+.. _ex3-label:
 
 ex3
 ---
+The `ex3 Project File <../../../firmware/ex3/project/Streams.py>`_ shows how a
+generic piece of C++ code can be tailored by providing a file to be included at
+compile time. In this example, in the *include/* directory is a subdirectory,
+*seeds/*, holding two such include files,
+`Seed1.hh <../../../firmware/shared/include/seeds/Seed1.hh>`_ and
+`Seed2.hh <../../../firmware/shared/include/seeds/Seed2.hh>`_.
 
-This examples shows how a generic piece of code can be tailored by providing a file to be included at compile-time. In this example, in the include directory is a subdirectory for 2 such include files:
+.. code-block:: bash
 
-::
-
-    include/seeds/
-                  Seed1.hh
-                  Seed2.hh
+   include/
+   └── seeds/
+       ├── Seed1.hh
+       └── Seed2.hh
 
 In this toy example they only specify
 
 - An integer used to seed the constants
-- A  message indicating the include file's name
+- A message indicating the include file's name
 
 .. admonition:: Recommendation
    :class: tip
 
    Create a dedicated directory, here *seeds*, to hold these and only
-   these include files. It allows the wildcarding to be narrowly defined,
-   reducing an unintended file to be included.
+   such include files. It allows the wildcarding to be narrowly defined,
+   reducing the odds of an unintended file being included.
 
-In the project file, these pieces have been modified
+   A dedicated directory is a common idiom to create a list of related files.
 
-.. code-block:: python
+In the Project File, these pieces have been modified
 
-   # --------------------------------------------
-   # Define the wildcard to select the Seed files
-   # --------------------------------------------
-   stream_seeds = os.path.join (include_path, "seeds", "Seed*.hh")
+#. Create the wildcard file path to the files to be included.
 
-   # -----------------------------------------------
-   # These are included via a special #define
-   # The 'defines' are only needed in the test bench
-   # -----------------------------------------------
-   defines     = Product.IncludeFile (name     = 'STREAM_SEED', # macro name
-                                      path     ='{seed.path}',  # file path
-                                      rel_path = include_path)  # relative path to file
+   .. code-block:: python
 
-   tb_srcs     = Product.Sources (root     = code_root,
-                                  files    = 'src/streams/StreamsTb.cc',
-                                  includes = includes,
-                                  defines  = defines)
+      # --------------------------------------------
+      # Define the wildcard to select the Seed files
+      # --------------------------------------------
+      stream_seeds = os.path.join (include_path, "seeds", "Seed*.hh")
 
-   syn_srcs    = Product.Sources (root     = code_root,
-                                  files    = 'src/streams/StreamsHls.cc',
-                                  includes = includes,
-                                  defines  = defines)
+#. Generate the necessary *#defines* in *CFLAGS* to enable including the file.
 
-Modify the contributor specification to include these compile-time loaded include files.
+   .. code-block:: python
 
-.. code-block:: python
+      # -----------------------------------------------
+      # These are included via a special #define
+      # The 'defines' are only needed in the test bench
+      # -----------------------------------------------
+      defines     = Product.IncludeFile (name     = 'STREAM_SEED', # macro name
+                                         inc_path ='{seed.path}',  # file path
+                                         rel_path = include_path)  # relative path to file
 
-    # -------------------------------------------------------------------------
-    # For the CtbFiles these attributes are defined
-    #     seed.path          - Full path to the include file
-    #     seed.dir           - The directory of the include file
-    #     seed.name          - The file name of include file
-    #     seed.ext           - The file extension of the inclde file
-    #
-    # The 'defines' uses {seed.path} as the product parameter name for the include file
-    # The 'cfg_template' uses {seed.name}
-    #
-    # Note that the Product.CtbBuilds,CtbFiles,CtbFpgas can be specified
-    # multiple times but all prefixes must be unique.
-    # -------------------------------------------------------------------------
-    contributors = Product.Contributors (Product.CtbBuilds ('build',  build),
-                                         Product.CtbFpgas  ('fpga',   fpgas),
-                                         Product.CtbFiles  ('seed',   stream_seeds))
+   - *STREAM_SEED* is the macro name of the generated *#define*
+   - *{seed.path}* is the file path of the file to be included for the target component
+   - *rel_path*    instructs the generated file path to be relative to the include_path
+   - Result is of the form for the first wildcarded file
+
+     - | ``#define STREAM_SEED seeds/Seed1.hh``
+
+#. Make the *#defines* available to the test bench source file, *i.e.* *tb_srcs*, but not
+   **HLS** synthesis files, *i.e.* *syn_srcs*.
+
+      - Good programming practice is to only include what is necessary.
+
+   .. code-block:: python
+
+      tb_srcs     = Product.Sources (root     = code_root,
+                                     files    = 'src/streams/StreamsTb.cc',
+                                     includes = includes,
+                                     defines  = defines)
+
+      syn_srcs    = Product.Sources (root     = code_root,
+                                     files    = 'src/streams/StreamsHls.cc',
+                                     includes = includes,
+                                     defines  = None)
+
+#. Modify the contributors specification to include these compile-time-loaded
+   include files.
+
+   .. code-block:: python
+
+      # -------------------------------------------------------------------------
+      # For the CtbFiles these attributes are defined
+      #     seed.path          - Full path to the include file
+      #     seed.dir           - The directory of the include file
+      #     seed.name          - The file name of the include file
+      #     seed.ext           - The file extension of the include file
+      #
+      # The 'defines' uses {seed.path} as the product parameter name for the include file
+      # The 'cmp_template' uses {seed.name}
+      #
+      # Currently all Product.Ctb<Type> prefixes must be unique.
+      # -------------------------------------------------------------------------
+      contributors = Product.Contributors (Product.CtbBuilds ('build',  build),
+                                           Product.CtbFpgas  ('fpga',   fpgas),
+                                           Product.CtbFiles  ('seed',   stream_seeds))
 
 
-    # -----------------------------------------------------------------------
-    # Construct the configuration file path template to create a unique name.
-    # Including the include file's name, this will yield,
-    #       e.g.  project.cfg_root/streamA--Seed1-6ns.cfg
-    # -----------------------------------------------------------------------
-    cfg_template = Product.CfgTemplate ('cfg',
-                                        '{build.id}-{seed.name}-{fpga.id}')
 
+#. Modify the *CfgTemplate* to include the file name of the included file,
+   here *{seed.name}*. This will make the configuration name unique.
+
+   .. code-block:: python
+
+      # -----------------------------------------------------------------------
+      # Construct the configuration file path template to create a unique name.
+      # Including the include file's name, this will yield,
+      #       e.g.  project.workspace/streamA--Seed1-6ns
+      # -----------------------------------------------------------------------
+      cfg_template = Product.CfgTemplate ('cfg',
+                                         '{build.id}-{seed.name}-{fpga.id}')
+
+      cmp_template = Product.CmpTemplate ('cmp', '{cfg.name}')
+
+  Note:
+
+  - Usually the configuration template is defined in terms of the configuration
+    name. It was reversed here just to show that either ordering is acceptable.
+
+  - This is not the default, which would be *{build.id}-{fpga.id}-{seed.name}'*,
+    the order the contributors appear in the Product.Contributors constructor.
+    Here it was felt that this was the better ordering - strictly up to the
+    author's taste and judgement.
 
 hlsCfg
 ~~~~~~
-
 Assuming the *ex3* workspace has been created, now create the configurations/components.
 
 .. code-block:: bash
@@ -1634,41 +1913,43 @@ Assuming the *ex3* workspace has been created, now create the configurations/com
    ==============================================================================
    Creating Configuration + Component
    ----------------------------------
-   Workspace     :<path_to>/hlsBs-examples/firmware/ex3/products/ws/2024.2
+   Workspace     : <path_to>/hlsBs-examples/firmware/ex3/products/build/ws/2024.2
    Vitis Version : 2024.2
    Build time    : 20260707141521
-   Project.Root  :<path_to>/hlsBs-examples/firmware/ex3
-          .File  :<path_to>/hlsBs-examples/firmware/ex3/project/Streams.py
+   Project.Root  : <path_to>/hlsBs-examples/firmware/ex3
+          .File  : <path_to>/hlsBs-examples/firmware/ex3/project/Streams.py
    Components    : ['*']
 
    Creating Missing -> Existing
-     1. Configuration :<path_to>/hlsBs-examples/firmware/ex3/products/cfg/2024.2/stream-Seed1-5ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex3/products/ws/2024.2/stream-Seed1-5ns
+     1. Configuration : <path_to>/hlsBs-examples/firmware/ex3/products/build/cfg/2024.2/streams-Seed1-5ns.cfg
+        Component     : <path_to>/hlsBs-examples/firmware/ex3/products/build/ws/2024.2/streams-Seed1-5ns
 
-     2. Configuration :<path_to>/hlsBs-examples/firmware/ex3/products/cfg/2024.2/stream-Seed1-6ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex3/products/ws/2024.2/stream-Seed1-6ns
+     2. Configuration : <path_to>/hlsBs-examples/firmware/ex3/products/build/cfg/2024.2/streams-Seed1-6ns.cfg
+        Component     : <path_to>/hlsBs-examples/firmware/ex3/products/build/ws/2024.2/streams-Seed1-6ns
 
-     3. Configuration :<path_to>/hlsBs-examples/firmware/ex3/products/cfg/2024.2/stream-Seed2-5ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex3/products/ws/2024.2/stream-Seed2-5ns
+     3. Configuration : <path_to>/hlsBs-examples/firmware/ex3/products/build/cfg/2024.2/streams-Seed2-5ns.cfg
+        Component     : <path_to>/hlsBs-examples/firmware/ex3/products/build/ws/2024.2/streams-Seed2-5ns
 
-     4. Configuration :<path_to>/hlsBs-examples/firmware/ex3/products/cfg/2024.2/stream-Seed2-6ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex3/products/ws/2024.2/stream-Seed2-6ns
+     4. Configuration : <path_to>/hlsBs-examples/firmware/ex3/products/build/cfg/2024.2/streams-Seed2-6ns.cfg
+        Component     : <path_to>/hlsBs-examples/firmware/ex3/products/build/ws/2024.2/streams-Seed2-6ns
    ==============================================================================
    Shutting down Vitis server running on port '40481'
 
-New components can be created just by adding more Seed*.hh files, *e.g.* Seed3.hh. This is a selling point of using compile-time loaded include files - new components can be created without touching the base code. In some sense, the base code acts as a super-template to construct variations.
+New components can be created just by adding more *.hh* files, *e.g.* *Seed3.hh*. This is a
+selling point of using compile-time loaded include files -- new components can be created
+without touching the base code. In some sense, the base code acts as a super-template to
+construct variations.
 
 hlsRun
 ~~~~~~
-
 Make all the *csim.exe*'s with ``hlsRun --csim=m`` (not shown), then run only the
-stream-Seed2-5ns component
+streams-Seed1-5ns component
 
 .. code-block:: bash
 
    $ hlsRun '*Seed1-5ns' --csim=r --verbose
    ==============================================================================
-   Workspace         :<path_to>/hlsBs-examples/firmware/ex3/products/ws/2024.2
+   Workspace         : <path_to>/hlsBs-examples/firmware/ex3/products/build/ws/2024.2
    Component         : ['*Seed1-5ns']
    Vitis Version     : 2024.2
    Build time        : 20260707141709
@@ -1681,10 +1962,10 @@ stream-Seed2-5ns component
 
    Run CSim          : Run (fast)
    ----------------------------------------
-     1. Component           :<path_to>/hlsBs-examples/firmware/ex3/products/ws/2024.2/stream-Seed1-5ns
+     1. Component    : <path_to>/hlsBs-examples/firmware/ex3/products/build/ws/2024.2/streams-Seed1-5ns
         Running:
 
-   Stream.source =<path_to>/hlsBs-examples/firmware/include/seeds/Seed1.hh
+   Stream.source = <path_to>/hlsBs-examples/firmware/shared/include/seeds/Seed1.hh
          .incval =   1
          .defval =   0
           ntests =   5 (Default)
@@ -1698,7 +1979,7 @@ stream-Seed2-5ns component
    INFO [HLS SIM]: The maximum depth reached by any hls::stream() instance in the design is 100
    ==============================================================================
 
-In the output, just to illustrate the effect of the compile-time include file,
+In the output, just to illustrate the effect of the compile-time-include file,
 the test bench has printed
 
 - The name of the included file
@@ -1706,125 +1987,245 @@ the test bench has printed
 
 The *.defval* is the subject of the next example.
 
+
+.. note::
+   What was glossed over was *how the file got included* into the C++ code.
+   Unfortunately, due to **HLS**'s inconsistent handling of quoted strings in *-D <value>*,
+   the following must be added to any C++ file that wishes to include the file.
+
+   .. code-block:: c++
+
+      #include IMPORT_FILE(STREAM_SEED)
+
+   See `StreamsTb.cc <../../../shared/src/streams/StreamsTb.cc>`_ for the
+   exact usage in this example.
+
+   Another thing to note is, because of potential ordering issues, **hlsBs**
+   cannot *automatically* include the files. The user must have control of
+   the ordering.
+
+.. _ex4-label:
+
 ex4
 ---
+The `ex4 Project File <../../../firmware/ex4/project/Streams.py>`_ uses compile-time
+*\#defines* to achieve results similar to the *ex3* example. Because there is no
+equivalent of file wildcarding as in *ex3*, the wrinkle here is to define two lists of
+*#define* macros.
 
-This example uses compile time *\#defines* to achieve results similar to the *ex3*
-example.
+#. Define the Set of Values
 
-Define the Set of Values
-~~~~~~~~~~~~~~~~~~~~~~~~
-These can be a single, list or tuple of *Product.Value*'s.
+   This can be a single *Product.Value*, list, or tuple of *Product.Value*'s. To show
+   how general this is, two sets, which will be associated with different
+   :ref:`macro names <ex4_macro-label>` are created.
 
-.. code-block:: python
+   .. code-block:: python
 
-    values   = ( Product.Value (id = None,  value = 20),
-                 Product.Value (id = 'D30', value = 30) )
+      values0   = ( Product.Value (id =  None, value = 20),
+                    Product.Value (id = 'D30', value = 30) )
 
-Each *Product.Value* defines
-
-- An identifier, generally used in configuration file path and/or component name
-  construction.
-
-  - If specified as *None*, the *id* will be the *value*.
-  - For simple cases, this may be sufficient, but if the value is complex, say
-    *ap_fixed<10,7>* using this string in the configuration file path or component
-    would make an unwieldy name and is not recommended.
-  - A value, this can be any string that is a valid *\#define* target.
-
-Add to the List of Contributors
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-These values are now added to the contributors
-
-.. code-block:: python
-
-   contributors = Product.Contributors (Product.CtbBuilds ('build', build),
-                                        Product.CtbFpgas  ('fpga',  fpgas),
-                                        Product.CtbValues ('def',   values))
-
-The following product parameters names are defined for each generated configuration
-and component.
-
-- *def.id* - The identifier
-- *def.value* - The value
-
-Construct the Configuration Path
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Incorporate this into the configuration file path template to ensure a unique path
-for each generated configuration file path and, eventually, component.
-
-.. code-block:: python
-
-   cfg_template = Product.CfgTemplate ('cfg', '{build.id}-{def.id}-{fpga.id}')
-
-Where:
-
-- The identifier of this *#define* has been referenced as *'{def.id}'*
+      values1   = ( Product.Value (id = 'X21', value = 21),
+                    Product.Value (id = 'X31', value = 31) )
 
 
-Add to the Source's #defines
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   Each *Product.Value* defines
 
-Provide the information needed to construct the *#define* and include it in test bench
-source definition. In this example, this ##define# is not needed in the *syn_srcs* so
-is not included.
+   - An *id*
 
-.. code-block:: python
+     - Generally used in configuration file path and/or component name
+       construction to identify which *value* is being used in the component.
 
-    defines = Product.DefineValue ('DEF_SEED', '{def.value}')
+       In *Product.IncludeFile*, the include path's file name served this
+       role.  There is no *natural* equivalent for *Product.Value*, so *id*
+       must be user provided.
 
-    tb_srcs = Product.Sources     (root       = code_root,
-                                   files      = 'src/streams/StreamsTb.cc',
-                                   includes   = includes,
-                                   defines    = defines)
 
-Where:
+     - If specified as *None*, the *id* will be the *value*.
+     - For simple cases, this may be sufficient, but if the value is complex, say
+       *ap_fixed<10,7>* using this string in the configuration file path or component
+       would make an unwieldy name and is not recommended.
 
-- DEF_SEED is the *#define* macro name, *i.e.* *#define DEF_SEED*
-- {def.value}' is its value, *i.e.* *20* or *30*
+   ..
+
+   - A *value*
+
+    - Can be any string that is a valid *\#define* target.
+
+   .. note::
+
+     It is easy to confuse the *id* which appears here with the *name*
+     that appears in the :ref:`DefineValue <ex4_macro-label>` class.
+
+       - The *id* is generally used in the component and/or configuration file
+         template to uniquely name those entities. There is a unique *id*
+         for each value.
+       - The *name* is used as the macro's name in the *#define*. There is
+         a unique macro *name* for each *set* of values.
+
+
+#. Add to the List of Contributors
+
+   Note that both *value0* and *value1* are used, illustrating that while there can
+   only be one instance each of *Product.CtbBuilds* and *Product.CtbFpgas*, there
+   can be as many *Product.CtbValues* and *Product.CtbFiles* as are needed.
+
+   .. code-block:: python
+
+      contributors = Product.Contributors (Product.CtbBuilds ('build',  build),
+                                           Product.CtbFpgas  ('fpga',   fpgas),
+                                           Product.CtbValues ('def',   value0),
+                                           Product.CtbValues ('defx',  value1))
+
+
+   The following product parameter names are defined for each generated configuration
+   and component.
+
+   .. list-table:: Value0 Product Parameters
+      :header-rows: 1
+
+      * - Prefix
+        - Attribute
+        - Product Parameter
+        - Value0
+        - Value1
+      * - def
+        - id
+        - def.id
+        - None -> 20
+        - D30
+      * -
+        - value
+        - def.value
+        - 20
+        - 30
+
+   .. list-table:: Value1 Product Parameters
+      :header-rows: 1
+
+      * - Prefix
+        - Attribute
+        - Product Parameter
+        - Value0
+        - Value1
+      * - defx
+        - id
+        - defx.id
+        - X21
+        - X31
+      * -
+        - value
+        - defx.value
+        - 21
+        - 31
+
+   ..
+
+   There is a practical caveat:
+
+   - The number of components is the product of all the contributors. This can
+     get very large. In this example, the number of components would be
+
+      - 1 Build * 1 FPGA * 2 Value0s * 2 Value1s = 4
+
+
+        but it is easy to imagine:
+
+      - 2  Builds, 2 FPGAs, 5 Value0's, 6 Value1's = 120 components
+
+   ..
+
+#. Construct the Component name
+
+   Incorporate this into the component's template to ensure uniqueness
+   and eventually the configuration's file path.
+
+   .. code-block:: python
+
+      cmp_template = Product.CmpTemplate ('cmp', '{build.id}-{def.id}-{defx.id}-{fpga.id}')
+
+   Where:
+
+   - The identifier of these *#define*'s has been referenced as *'{def.id}'* & *'{defx.id}'*
+   - | This is the default if *cmp_template* is not specified or its parameters are *None* or omitted.
+
+#. Provide the information needed to create the *CFLAGS*
+
+   .. _ex4_macro-label:
+
+   .. code-block:: python
+
+      defines = ( Product.DefineValue (name = 'DEF_SEED', value =  '{def.value}'),
+                  Product.DefineValue (name = 'DFX_SEED', value = '{defx.value}'))
+
+
+   This will effectively add the following *define*'s to the C++ code
+
+   .. code-block:: c++
+
+      #define DEF_SEED <value0>
+      #define DFX_SEED <value1>
+
+#. Add to the Source's *#defines* *CFLAGS*
+
+   .. code-block:: python
+
+     tb_srcs = Product.Sources (root     = code_root,
+                                files    = 'src/streams/StreamsTb.cc',
+                                includes = includes,
+                                defines  = defines)
 
 
 hlsCfg
 ~~~~~~
-
 Assuming the workspace for *ex4* has been created, now create the
 configurations/components.
 
 .. code-block:: bash
 
    $ hlsCfg --create
-   Vitis Server started on port '46127'.
+   Vitis Server started on port '45985'.
    ==============================================================================
    Creating Configuration + Component
    ----------------------------------
-   Workspace     :<path_to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2
+   Workspace     : <path_to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2
    Vitis Version : 2024.2
-   Build time    : 20260916112429
-   Project.Root  :<path_to>/hlsBs-examples/firmware/ex4
-          .File  :<path_to>/hlsBs-examples/firmware/ex4/project/Streams.py
+   Build time    : 20261002174023
+   Project.Root  : <path_to>/hlsBs-examples/firmware/ex4
+          .File  : <path_to>/hlsBs-examples/firmware/ex4/project/Streams.py
    Components    : *
 
    Creating Missing -> Existing
-     1. Configuration :<path_to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/stream-20-5ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/stream-20-5ns
+     1. Configuration : <path-to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/streams-20-X21-6ns.cfg
+        Component     : <path-to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/streams-20-X21-6ns
 
-     2. Configuration :<path_to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/stream-20-6ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/stream-20-6ns
+     2. Configuration : <path-to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/streams-20-X31-6ns.cfg
+        Component     : <path-to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/streams-20-X31-6ns
 
-     3. Configuration :<path_to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/stream-D30-5ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/stream-D30-5ns
+     3. Configuration : <path-to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/streams-D30-X21-6ns.cfg
+        Component     : <path-to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/streams-D30-X21-6ns
 
-     4. Configuration :<path_to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/stream-D30-6ns.cfg
-        Component     :<path_to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/stream-D30-6ns
+     4. Configuration : <path-to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/streams-D30-X31-6ns.cfg
+        Component     : <path-to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/streams-D30-X31-6ns
+
+     5. Configuration : <path-to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/streams-20-X21-5ns.cfg
+        Component     : <path-to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/streams-20-X21-5ns
+
+     6. Configuration : <path-to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/streams-20-X31-5ns.cfg
+        Component     : <path-to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/streams-20-X31-5ns
+
+     7. Configuration : <path-to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/streams-D30-X21-5ns.cfg
+        Component     : <path-to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/streams-D30-X21-5ns
+
+     8. Configuration : <path-to>/hlsBs-examples/firmware/ex4/products/build/cfg/2024.2/streams-D30-X31-5ns.cfg
+        Component     : <path-to>/hlsBs-examples/firmware/ex4/products/build/ws/2024.2/streams-D30-X31-5ns
    ==============================================================================
-   Shutting down Vitis server running on port '46127'
 
 New configurations/components can be created just by adding more *Product.Value*'s
-to the *values* list. The use of *#defines* has the disadvantage of
-modifying the project file. Contrast this with the *ex3*'s *\#include* technique where
-files are just added to the */seeds* directory - the project file is not modified.
+to the *values* list.
+
+   The use of *#defines* has the disadvantage of modifying the Project File. Contrast
+   this with *ex3*'s *\#include* technique where files are just added to the */seeds*
+   directory -- the Project File is not modified.
 
 .. note::
 
@@ -1832,36 +2233,36 @@ files are just added to the */seeds* directory - the project file is not modifie
    *values* could be
 
    - read in from an external file
-   - define the values in another python file and import that file into the
+   - define the values in another Python file and import that file into the
      project script.
 
-     - *e.g* ``values = MyValues.get ()``
+     - *e.g.* ``values = MyValues.get ()``
 
 
    Providing a method of reading the *ids* and *values* from a file was considered,
-   but rejected due to the vagarities of what the file format should be. With some
+   but rejected due to the vagaries of what the file format should be. With some
    experience, perhaps a standard will emerge and it can be provided.
 
 
 hlsExe
 ~~~~~~
-
 After making all the *csim.exe*'s with ``hlsRun --csim=m``, run only the
-stream-seed20-5ns component using **hlsExe** instead of **hlsRun**. **hlsExe**'s
-advantage is parameters can be modified on the command line. Here the default of
-5 tests was modified to 10 tests.
+streams-20-X21-6ns component using **hlsExe** instead of **hlsRun**.
+
+**hlsExe**'s advantage is parameters can be modified on the command line.
+Here the default of 5 tests was modified to 10 tests.
 
 .. _command_line_demo-label:
 
 .. code-block:: bash
 
-
-   $ hlsExe stream-seed10-5ns --ntests=10
+   $ hlsExe streams-20-X21-6ns --ntests=10
 
    Stream.source = Internal
          .incval =   0
          .defval =  20
-          ntests =  10
+         .dfxval =  21
+          ntests =  10 (CommandLine)
 
      0. Success
      1. Success
@@ -1880,60 +2281,208 @@ In the output, the test bench has printed
 
 - The source of *incval* was *Internal*
 - The *incval* seed was defaulted to 0
-- The define seed value, *defval* is 20
+- The define seed value, *defval* is 20  -- from *#define DEF_SEED 20*
+- The define seed value, *dfxval* is 21  -- from *#define DFX_SEED 21*
 - The number of tests was 10
 
 This is an advertisement for the capability of *hlsExe* to modify the parameters. Here,
-it is simply changing the number of tests, but it could be any command line parameter
-supported by *csim.exe*.
+it is simply changing the number of tests, but it could be any command-line parameter
+supported by *csim.exe*. See :ref:`ex7 <ex7-label>` for more ways to effect the
+command-line parameters.
+
+ex3 vs ex4
+----------
+It is worth noting the practical difference between the *#include* method of *ex3*
+and the *#define* method of *ex4* to generate multiple variations of the same base
+component.
+
+    - The *#include* method is open-ended. Adding more include files that satisfy
+      the wildcarding generates new components without touching any code or the
+      Project File.
+
+    ..
+
+    - The *#define* often requires cooperation between the values defined in the
+      Project File and the use of macro values in the code. This often means
+      editing either one of both the Project File and the code to use new values.
+
+      - Except for very simple use cases, it is hard to avoid littering the source
+        code with *#if #elif #endif*'s, essentially switching on the macro value.
+
+      - With some imagination, the Project File could read the values from a file.
+
+    ..
+
+    - The `hlsBs Reference Manual <https://slaclab.github.io/ruckus/hlsBs/index.html>`_
+      makes a case that while both can accomplish almost all the same goals, the
+      *#include* of a file is more flexible and easier to extend.  It also
+      encourages an almost compile-time API on how the include file should be
+      structured, essentially using the include files akin to a plug-in.
+
+    ..
+
+    - Both have their uses and can be used separately or in combination.
+
+    ..
+
+In this very simple usage, each include file or value defines a new seed
+value that is added to a stream. A more sophisticated usage would be to define
+
+   - Constants to set the values of pragmas
+   - Provide different implementations of some algorithm
+
+.. _ex5-label:
 
 ex5
 ---
-
 This example combines ex3's *#include* and ex4's *#define* techniques.
-The modifications of the project file are
+The modifications of the Project File are:
 
 Add to the List of Contributors
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
 Provide both the include file and #define value contributors:
 
 .. code-block:: python
 
-   contributors = Product.Contributors (Product.CtbBuilds ('build',         build),
-                                        Product.CtbFpgas  ('fpga',          fpgas),
-                                        Product.CtbValues ('def',          values),
-                                        Product.CtbFiles  ('seed',   stream_seeds))
+   contributors = Product.Contributors (Product.CtbBuilds ('build',        build),
+                                        Product.CtbFpgas  ('fpga',         fpgas),
+                                        Product.CtbFiles  ('seed',  stream_seeds),
+                                        Product.CtbValues ('def',         values))
 
-Modify the Configuration Template
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Modify the Component Template
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
 
-   cfg_template = Product.CfgTemplate ('cfg',
-                                       '{build.id}-{seed.name}-{def.id}-{fpga.id}')
+   cmp_template = Product.CmpTemplate ('cmp',
+                                       '{build.id}-{fpga.id}-{seed.name}-{def.id}')
 
-The configuration file/component creation, *etc* follows exactly as in the previous
-examples.
+The user should carefully consider the end goal when using multiple
+*Product.CtbValues* and *Product.CtbFiles*.
+
+   - Are these orthogonal, *i.e.* should each combination create a new component?
+
+     - If so, multiple *Ctb<xxx>* contributors should be passed to the *Components*
+
+   - Do these act as a coherent set
+
+     - If so, the recommendation is to capture the coherent set of #defines and other
+       parameters in a single include file. Include files are intuitive and offer
+       fine-grained control of the parameter settings. The file name can be used
+       as a descriptive identifier of the purpose, *e.g.* *Low-Resource.hh*,
+       *Hi-Performance.hh*.
+
+
+The configuration file/component creation and the rest follow exactly as in the
+previous examples.
+
+
 
 .. _ex6-label:
 
 ex6
 ---
+This is just *ex5* where all the defaults have been used.
 
-This example shows how to use **hlsBs**, **hlsExe** in particular, to modify the
-run-time command line parameters of an existing *csim.exe* executable.  This is
-valuable for multiple reasons:
+.. code-block:: python
+
+   # ------------------------------------------------------------------------------
+   def get_products(project):
+
+      Product       = project.Product
+      code_root     = os.path.join (project.root, '../shared')
+      include_path  = os.path.join (code_root,   'include')
+      includes      = Product.IncludePaths (root  = None,
+                                            paths = include_path)
+
+       defines      = ( Product.IncludeFile (name     = 'STREAM_SEED',
+                                             inc_path = '{seed.path}',
+                                             rel_path = include_path),
+
+                        Product.DefineValue (name     = 'DEF_SEED',
+                                             value    = '{def.value}') )
+
+       tb_srcs  = Product.Sources (root     = code_root,
+                                   files    = 'src/streams/StreamsTb.cc',
+                                   includes = includes,
+                                   defines  = defines)
+
+       syn_srcs = Product.Sources (root     = code_root,
+                                   files    = 'src/streams/StreamsHls.cc',
+                                   includes = includes,
+                                   defines  = None)
+
+       build    = Product.Build   (id         = 'stream',
+                                   top        = 'doit',
+                                   tb         =  tb_srcs,
+                                   syn        =  syn_srcs,
+                                   csim_argv  = '--ntests=5',
+                                   cosim_argv = '--ntests=10')
+
+       fpgas    = Product.Fpga(None, 'xcku115-flvb2104-2-i', '6',  None)
+
+
+       stream_seeds = os.path.join (include_path, "seeds", "Seed*.hh")
+
+       values       = ( Product.Value (id = 'D10', value = 10),
+                        Product.Value (id = 'D20', value = 20) )
+
+       contributors = Product.Contributors (
+                              Product.CtbBuilds('build',        build),
+                              Product.CtbFpgas ('fpga',         fpgas),
+                              Product.CtbFiles ('seed',  stream_seeds),
+                              Product.CtbValues('def',         values))
+
+       # ---------------------------------------------------------
+       # Default:
+       #   cmpTemplate
+       #   cfgTemplate
+       # ---------------------------------------------------------
+       components   = Product.Components (contributors = contributors)
+
+       # ---------------------------------------------------------
+       # Default
+       # version = git.tag or git.hash_msg (if a git repo)
+       #           '--None--' (if not a git repo)
+       # library = None -> 'hls'
+       # ---------------------------------------------------------
+       package_ip   = Product.Package.Ip(name   = '{cmp.name}',
+                                         vendor = 'SLAC')
+
+       # ---------------------------------------------------------
+       # Defaulting:
+       #  Package.output
+       #  Vivado
+       #
+       # Both can be set to None or omitted
+       # ---------------------------------------------------------
+       return Product(project    = project,
+                      components = components,
+                      package    = Product.Package(ip = package_ip))
+   # ------------------------------------------------------------------------------
+
+
+.. _ex7-label:
+
+ex7
+---
+This example shows how to use **hlsBs** -- **hlsExe** in particular -- to
+modify the run-time command line parameters of an existing *csim.exe* without
+rebuilding *csim.exe*. This is valuable for multiple reasons:
 
 - Testing corner cases with different input parameters.
-- Debugging a specific problem child data set or parameter setting.
-- A formalized testing program which tests the same *csim.exe* against
-  many sets of test vectors.
+- Debugging a specific problem-child data set or parameter setting.
+- A formalized testing program which tests the exactly the same *csim.exe*
+  against many sets of test vectors.
 
-It aims to overcome Vitis/HLS very rigid method of setting the input parameters
-only by modifying the configuration file specification. This bypasses unnecessarily
-repeating many time-consuming steps, when all that is needed is to run *csim.exe*
-with a different set of parameters.
+It aims to overcome Vitis/HLS's rigid method of setting the input parameters
+only by modifying the configuration file specification.  When all that is
+needed is to run *csim.exe* with a different set of parameters, this not only
+bypasses unnecessarily repeating many time-consuming steps, but, because
+modifying the *.cfg* and rebuilding could result in a very different image
+(perhaps by inadvertently using some *new* code), also helps (but does not
+guarantee), that the same *csim.exe* is used.
 
 Techniques
 ~~~~~~~~~~
@@ -1948,63 +2497,59 @@ There are 3 techniques to modify the input command line parameters at run-time.
      - Pros
      - Cons
    * - Command line
-     - | Ad-hoc interactive exploration
-       | Scripting a set of commands
-     - Easy to do
-     - | Unless captured in a script
-       |  - Easily forgotten
-       |  - No formal record
-   * - In a file
-     - | Capture a set of test
-       | parameters in an apprpriately
+     - | - Ad-hoc interactive exploration
+       | - Scripting a set of commands
+     - | - Easy to do
+     - | Unless captured in a script, they
+       |  - are easily forgotten
+       |  - have no formal record/history
+   * - Parameter File
+     - | - Capture a set of test
+       | parameters in an appropriately
        | named file
-     - | Can capture a coherent set
+     - | - Can capture a coherent set
        | of parameters
        |  - e.g. A set of input and
        |         output data files
-       | Permanency, the file persists
-       | File name adds description
+       | - Permanency, the file persists
+       | - File name adds description
      - More formal/overhead
-   * - | Configuration Defined
-       | Environment Variable
-     - | Makes
-       |  - GUI  marginally more
+   * - | Environment Variable
+     - | - GUI  marginally more flexible
+       | - Command line much more
        |   flexible.
-       |  - Command line much more
-       |  - flexible,
-     - Easy and familar
-     - | Unset environment variable
-       | result in mysterious behavior
+     - | - Easy and familiar
+     - | An unset environment variable
+       | results in mysterious behavior
 
-There is a lot of verbiage, much stating the obvious. In practice, usage is
-intuitive. Look at the example command lines before despairing.
+This was a lot of verbiage, much of it stating the obvious. In practice, usage
+is intuitive. Look at the example command lines before despairing.
 
 
 Precedence
 ^^^^^^^^^^
-
-These can be used separately or in any combination. If the same parameter is specified
-by more than one method or more than time, the precedence order from highest to lowest
-is:
+These can be used separately or in any combination. If the same parameter is
+specified by more than one method or more than one time, the precedence order
+from highest to lowest is:
 
 - Explicit specification on the command line or from an explicitly named parameter file
-- Parameter file specified by the environment varible **HLSBS_PROJECT_INI**
+- Parameter file specified by the environment variable **HLSBS_PF**
 
   - This method is not available when running within the GUI
 
-- Value from the project/configuration file, either an explict value or an
+- Value from the project/configuration file, either an explicit value or an
   environment variable's translated value.
 
-This is basically from the most informal to the most formal, last specification wins.
+This is basically from the most informal to the most formal -- last
+specification wins.
 
 Project File Modification
 ~~~~~~~~~~~~~~~~~~~~~~~~~
-
-*ex6* is a simple extension of *ex0*, redefining the ``csim_argv`` string as
+*ex7* is a simple extension of *ex0*, redefining the ``csim_argv`` string as
 an environment variable, whose translation is deferred until runtime.
 
 To specify an environment variable or environment variables in strings to be
-deferred until runtime for translation, in the project file:
+deferred until runtime for translation, in the Project File:
 
 .. code-block:: python
 
@@ -2015,14 +2560,14 @@ deferred until runtime for translation, in the project file:
    # or
 
    # The environment variables must be expressed as ${NTESTS}, not $NTESTS
-   csim.argv  = Product.EnvString.preserveAll('--ntests=${NTESTS} --source=ProjectFile')
+   csim_argv  = Product.EnvString.preserveAll('--ntests=${NTESTS} --source=ProjectFile')
    cosim_argv = csim_argv
 
 .. note::
 
-   Due to Vitis/HLS mishandling of environment variables, directly using *${NTESTS}*
-   does not work. The *preserve* and *preserveAll* methods are a workarond to this
-   limitation.
+   Due to Vitis/HLS mishandling of environment variables, directly using
+   *${NTESTS}* does not work. The *preserve* and *preserveAll* methods are
+   an unpleasant workaround to this limitation.
 
 The test bench C++ code needs a helper method to do the translation to enable
 the same functionality within the GUI as at the command line.
@@ -2047,7 +2592,7 @@ This uses the translated value of the *NTESTS* environment variable.
 
    # Presumably set previously, possibly in a setup script, set NTESTS
    $ export NTESTS=3
-
+   .
    .
    .
    $ hlsExe streams
@@ -2070,23 +2615,23 @@ a more complete explanation.
 
 .. warning::
 
-   If running *csim.exe* within the GUI, be  aware that the translated value of
+   If running *csim.exe* within the GUI, be aware that the translated value of
    any environment variable is the value it had when the GUI was launched.
 
-   It is very easy to forget this and think its value as it currently is in the
-   shell it was launched from. It certainly could have changed since when the GUI was
-   launched.
+   It is very easy to forget this and think of its value as it currently is
+   in the shell it was launched from. It certainly could have changed since
+   the GUI was launched.
 
-   Changing the value of the environment variable does not change the value in the GUI.
-   LINUX provides no means to modify the values of environment variables in a
-   spawned process, such as the GUI. Only a custom Vitis provided interface in
-   the GUI could modify a value.
+   Changing the value of the environment variable does not change the value in
+   the GUI. LINUX provides no means to modify the values of environment
+   variables in a spawned process, such as the GUI. Only a custom
+   Vitis-provided interface in the GUI could modify a value.
 
-   **Bottom Line**: Be wary of using all but the most stable environment variables in
-   the configuration file specification when using the GUI. They can be used, but
-   know the limitations of the GUI.  Using **hlsRun**, **hlsExe** or
-   **hlsGdb** to run *csim.exe* will behave as expected since no spawned process is
-   involved.
+   **Bottom Line**: Be wary of using all but the most stable environment
+   variables in the configuration file specification when using the GUI.
+   They can be used, but know the limitations of the GUI.  Using **hlsRun**,
+   **hlsExe**, or **hlsGdb** to run *csim.exe* will behave as expected since
+   no spawned process is involved.
 
 
 Command Line Specification
@@ -2113,80 +2658,81 @@ for completeness.
 
    INFO [HLS SIM]: The maximum depth reached by any hls::stream() instance in the design is 100
 
-Parameters from the configuration file, which includes the ``--ntests=${NTESTS}``,
-by Vitis conventions, are always presented on the command line and must be the first
-parameters. Therefore, the explicit specification of ``--ntests=6``, being the last
-specification, overrides the value of the environment variable NTESTS.
+Parameters from the configuration file, which includes the
+``--ntests=${NTESTS}``, by Vitis conventions, are always presented on the
+command line as the first parameters. Therefore, the explicit specification of
+``--ntests=6``, being the last specification, overrides the value of the
+environment variable NTESTS.
 
 
 Parameter Files
 ~~~~~~~~~~~~~~~
 
-A parameter file is simply a means of capturing command line parameters in a file.
-It is a direct mimic of a Python's *argparse* feature. Functionally, the result is as
-if the file has been replaced by its contents.
+A parameter file is simply a means of capturing command line parameters in
+a file. It is a direct mimic of Python's *argparse* feature. Functionally,
+the result is as if the file has been replaced by its contents.
 
-In this example a file, *Ntests8.txt* has been created. It has the single line
+In this example a file, *NTests8.txt* has been created. It has the single line
 
 .. code-block:: text
 
    --ntests=8
 
-One can use this in two ways
+One can use this in two ways:
 
 - Directly
 
   .. code-block:: bash
 
-     $ hlsExe streams @ex6/prms/NTests8.txt
+     $ hlsExe streams @ex7/prms/NTests8.txt
 
-- The value of the environment variable **HLSBS_PROJECT_INI**
+- The value of the environment variable **HLSBS_PF**
 
   .. code-block:: bash
 
      # Perhaps set in a setup script
-     $ export HLSBS_PROJECT_INI=ex6/NTests8.txt
+     $ export HLSBS_PF=ex7/prms/NTests8.txt
      .
      .
-     # ---------------------------------------------
-     # With HLSBS_PROJECT_INI being defined is as if
-     # $ hlsExe streams @HLSBS_PROJECT_INI
+     # ------------------------------------------
+     # With HLSBS_PF being defined is as if
+     # $ hlsExe streams @HLSBS_PF
      # So saves typing at the expense of clarity
-     # ---------------------------------------------
+     # ------------------------------------------
      $ hlsExe streams
 
   ..
 
- When using **HLSBS_PROJECT_INI**, the command line parameters from the parameter file
- are the first set of parameters..  Since functionally the *file* is
- replaced by its contents, this affects precedence.
+When using **HLSBS_PF**, the command line parameters from the parameter file
+are the first set of parameters **after** the *\-\-csim_argv* parameters.
+Since functionally the *file* is replaced by its contents, this affects
+precedence.
 
-  - **HLSBS_PROJECT_INI**
+  - **HLSBS_PF**
 
-    - Since it's parameters appear first, they will be overriden by any
-      subsequent specification of the same parameter.
+    - Since its parameters appear before any explicit command line parameter
+      they will be overridden by any subsequent specification of the same
+      parameter.
 
   - Explicit
 
     - Since the file can appear anywhere on the command line, the winner
       is whichever is last. This can be either from the parameter file or
-      an explict specification, *i.e.* ``ntests=9``, which every is last.
-
+      an explicit specification, *i.e.* ``--ntests=9``, whichever is last.
 
 Parameter File Format
 ^^^^^^^^^^^^^^^^^^^^^
-The file format is very simple, perhaps too simple. These are adopted to maintain
-full compatibily with *argparse*.
+The file format is very simple, perhaps too simple. These are adopted to
+maintain full compatibility with *argparse*.
 
 - No blank lines
 - No trailing space
 - No include mechanism
 
-The first two are annoyances, but as a workaround to the lack of an include
-mechanism. An include mechanism would allow multiple files to be bound into
-a single coherent set.
+The first two are annoyances. An include mechanism would allow multiple files to
+be bound into a single coherent set. As a workaround:
 
-- Muliple separate parameter files can be specified by
+- Multiple separate parameter files can be specified by
 
   - Capturing in an environment variable
 
@@ -2196,19 +2742,20 @@ a single coherent set.
        .
        $ hlsExe streams $MyPrms
 
-- A colon separate list
+- A colon-separated list
 
     .. code-block:: bash
 
        $ hlsExe streams @FILE1:FILE2:FILE3
 
   - Using an environment or shell variable with a descriptive name set to the
-    the colon separated list adds meaning, particularly when looking
+    colon-separated list adds meaning, particularly when looking
     back at the shell's history.
 
     .. code-block:: bash
 
        $ ProblemChild=@ProblemData:ProblemParameters
+       .
        .
        .
        $ hlsExe ${ProblemChild}
@@ -2223,7 +2770,7 @@ not. A helper method is provided to be used in the testbed's C++ code.
 
 .. code-block:: c++
 
-   #include "hlsHelpers::expand_args.hh"
+   #include "hlsHelpers/expand_args.hh"
    .
    .
 
@@ -2238,54 +2785,55 @@ not. A helper method is provided to be used in the testbed's C++ code.
 
 Environment Variables - Implementation Details
 ----------------------------------------------
-
-The *preserve* method, converts the string into a form that defers its translation
+The *preserve* method converts the string into a form that defers its translation
 until runtime. If not converted, it would be translated by ``hlsCfg --create``. In
-addition to the *convert* method there is
+addition to the *preserve* method there is
 
 -  Product.EnvString.preserveAll
 
    - This preserves any and all instances of environment variables specified as
      *${<ENV>}*.
-   - *e.g. *csim_argv=${TEST_ROOT}/input.data ${TEST_ROOT}/output.data*
+   - *e.g.* *csim_argv=${TEST_ROOT}/input.data ${TEST_ROOT}/output.data*
 
-Unfortunately, even if one did pass an environment variable as is into the
-configuration file, HLS, in its infinite wisdom will
+Unfortunately, even if one did pass an environment variable *as is* into the
+configuration file, HLS, in its infinite wisdom, will
 
 - Sometimes translate it immediately
 - Sometimes preserve it, but then have one of csim, cosim or synthesis reject it
 
   - It depends on the escaping of special shell characters. It's a mess.
 
-To get around this, the Python methods converts the syntax
+To get around this, the Python method converts the syntax
 
 - from ${ENV}
 - to   %ENV%
 
-  - Some will recognize as the Windows convention
+  - Some will recognize this as the Windows convention
   - Had to pick something.
 
-If the value of 'csim_argv' were was always processed by **hlsBs** commands
-the translation to its actual environment value could be done transparently
-in those commands.  However, a stated goal of **hlsBs** is compatibility with
-the GUI/IDE. Unfortunately this means the translation must occur within (usually)
-the test benches C++ code, by a simple method provided by **hlsBs** to expand
-all modified forms of the environments variables and get their values.
+An option would have been for the **hlsBs** commands to affect translation of
+an environment variables. This would have made this process transparent -- no
+user code.  However, a stated goal of **hlsBs**
+is compatibility with the GUI/IDE. Unfortunately, this means the translation must
+occur within (usually) the test bench's C++ code, by a simple method provided by
+**hlsBs** to expand all modified forms of the environment variables and get their
+values. There is no *hook* routine in the GUI/IDE to do the translation.
 
 Final Word
 ==========
 
-**hlsBs** will happily accept multiple builds, fpgas, includes and
-defines combined in any mix. This can produce 10s if not many 10s of components.
-The limitation is likely on the user to not be overwhelmed.
+**hlsBs** will happily accept multiple builds, FPGAs, includes, and
+defines combined in any mix. This can produce tens, if not many tens, of
+components. The limiting factor is likely the user's capacity to avoid
+being overwhelmed.
 
-**hlsBs** has attempted to provide the tools to create, categorize and track
+**hlsBs** has attempted to provide the tools to create, categorize, and track
 multiple components, but the burden is still on the user to create a development
 roadmap.  For example, it may be that, instead of a single workspace,
 multiple workspaces are used in a single package to help separate different
 development paths, many of which are exploratory and will not be kept.
 
-Think about your workflow.  If features to assist can be added to **hlsBs** make
+Think about your workflow.  If features to assist can be added to **hlsBs**, make
 them known. For as much as **hlsBs** was an attempt to simplify the mechanics of
-building HLS components, it was also an attempt to help in the user implement a
+building HLS components, it was also an attempt to help the user implement a
 sensible workflow.

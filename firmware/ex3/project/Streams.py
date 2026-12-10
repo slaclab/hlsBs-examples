@@ -1,5 +1,5 @@
 #-----------------------------------------------------------------------------
-# Title      : hlsBs project descriptor -- ex0 (the basics)
+# Title      : hlsBs project descriptor -- ex3 (run-time include files)
 #-----------------------------------------------------------------------------
 # Description:
 # ex3: wildcard #include of 2 seed files (Product.Files) and 2 Fpgas,
@@ -42,7 +42,7 @@ def get_products (project) :
 
     Product       = project.Product
 
-    code_root     = os.path.join (project.root, '../')
+    code_root     = os.path.join (project.root, '../shared')
     include_path  = os.path.join (code_root,   'include')
     includes      = Product.IncludePaths (root  = None,
                                           paths = include_path)
@@ -55,9 +55,9 @@ def get_products (project) :
     # --------------------------------------------
     # These are included via a special #define
     # --------------------------------------------
-    defines       = Product.IncludeFile ('STREAM_SEED',
-                                         '{seed.path}',
-                                          include_path)
+    defines       = Product.IncludeFile (name     = 'STREAM_SEED',
+                                         inc_path = '{seed.path}',
+                                         rel_path =  include_path)
 
     tb_srcs       = Product.Sources (root     = code_root,
                                      files    = 'src/streams/StreamsTb.cc',
@@ -69,7 +69,7 @@ def get_products (project) :
                                      includes = includes,
                                      defines  = None)
 
-    build        = Product.Build    (id         =  'stream',
+    build        = Product.Build    (id         =  'streams',
                                      top        =    'doit',
                                      tb         =   tb_srcs,
                                      syn        =  syn_srcs,
@@ -92,19 +92,18 @@ def get_products (project) :
     #     fpga                - The fully Fpga class
     #     fpga.part           - The Fpga part
     #     fpga.clock          - The fpga clock
-    #     fpga.unceratint     - The fpga clock uncertainity
+    #     fpga.uncertainty    - The fpga clock uncertainty
     #     fpga.id             - User assigned identifier
     #
     # For the files these attributes are
     #     seed.path          - Full path to the include file
     #     seed.dir           - The directory of the include file
     #     seed.name          - The file name of include file
-    #     seed.ext           - The file extension of the inclde file
+    #     seed.ext           - The file extension of the include file
     # The 'defines' uses {seed.path} as the product parameter for the include file
     # The 'cfg_template' uses {seed.name}
     #
-    # Note that the Product.CtbBuilds,CtbFiles,CtbFpgas can be specified multiple
-    # times, but all prefixes must be unique.
+    # Currently all Product.Ctb<Type> prefixes must be unique.
     # -------------------------------------------------------------------------
     contributors = Product.Contributors (
                            Product.CtbBuilds ('build',  build),
@@ -128,6 +127,9 @@ def get_products (project) :
     #       B{build.id}-I{seed.name}-F{fpga.id}
     #
     #  e.g.  project.cfg_root/2024.2/BstreamA--ISeed1-F6ns.cfg
+    #
+    # It is more usual to name the configuration file after the component.
+    # This just shows either way works.
     # -----------------------------------------------------------------------
     cfg_template = Product.CfgTemplate ('cfg',
                                         '{build.id}-{seed.name}-{fpga.id}')
@@ -139,8 +141,8 @@ def get_products (project) :
 
 
     components   = Product.Components (contributors = contributors,
-                                       cfg_template = cfg_template,
-                                       cmp_template = cmp_template)
+                                       cmp_template = cmp_template,
+                                       cfg_template = cfg_template)
 
     package_ip   = Product.Package.Ip (name    = '{cfg.name}',
                                        vendor  = 'SLAC',
@@ -158,53 +160,4 @@ def get_products (project) :
                     package    = Product.Package (ip     = package_ip,
                                                   output = package_output),
                     vivado     = vivado)
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-def get_ip (project) :
-    ip = project.Ip \
-    (
-        dir      =  os.path.join (project.products_root,
-                                  'ip', '{vitis.version}'),
-        zip_file = '{cmp.name}',
-        family   = ('artix7,kintex7,virtex7,zynq,kintexu,virtexu,kintexuplus,'
-                    'virtexuplus,virtexuplusHBM,zynquplus,zynquplusRFSOC,versal'),
-
-        # The dcp rename pieces are
-        #    dcp_rename : What to rename it to
-        #                 By default this follows the cmp.name
-        #
-        #    dcp_file   : The new file name
-        #                 Befault =  '{dcp_rename}'
-        #                 '{cmp.name} is also permitted
-        #
-        #    dgn_dir    : The directory for the journal and log files
-        #                 Default = '{dcp_rename}'
-        #                 '{cmp.name} is also permitted
-        #
-        #    jou_file   : The journal file name
-        #                 Default = '{dcp_name}' - i.e. the dcp file name
-        #                 '{dcp_rename}' or '{cmp.name}' are also permitted
-        #
-        #    log_file   : The log file name
-        #                 Default = '{dcp_name}' - i.e. the dcp_file name
-        #                 '{dcp_rename}' or '{cmp.name}' are also permitted
-        #
-        # Using the defaults names everything after the component
-        # -----------------------------------------------------------------
-
-        # ----------------------------------------------------------------
-        # The below are all the defaults and can be omitted or set to None
-        # The are just provided here for illustration
-        # ----------------------------------------------------------------
-        #dcp_rename = '{cmp.name}',
-        #dcp_file   = '{dcp_rename}',
-
-        #dgn_dir    = 'dgn/',
-        #jou_file   = '{dcp_name}',
-        #log_file   = '{dcp_name}'
-    )
-
-    return ip
 # ------------------------------------------------------------------------------

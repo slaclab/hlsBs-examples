@@ -1,8 +1,8 @@
 #-----------------------------------------------------------------------------
-# Title      : hlsBs project descriptor -- ex6
+# Title      : hlsBs project descriptor -- ex6 (ex5 using hlsBs defaults)
 #-----------------------------------------------------------------------------
 # Description:
-# ex6: add an environment variable whose translation is deferred till run-time
+# ex6: ex5 using all defaults
 #-----------------------------------------------------------------------------
 # This file is part of the 'hlsBs-examples'. It is subject to
 # the license terms in the LICENSE.txt file found in the top-level directory
@@ -15,125 +15,97 @@
 
 import os
 
+# ------------------------------------------------------------------------------
+def get_products(project):
 
-# ----------------------------------------------------------------------------
-def get_products (project) :
+    # -------------------------------------------------------------------------
+    # ex5 combines the ex3 (#include wildcarding) and ex4 (#define value)
+    # techniques in a single project. The components are the cartesian product
+    # of the seed include files (Files) x the DEF_SEED values (Values) x the
+    # FPGAs, demonstrating the "Final Word" claim that the component classes
+    # combine in any mix:
+    #     1 build x 2 seeds x 2 def_seed values x 1 FPGA = 4 components
+    # -------------------------------------------------------------------------
 
     Product       = project.Product
-    code_root     = os.path.join (project.root, '../')
+    code_root     = os.path.join (project.root, '../shared')
+    include_path  = os.path.join (code_root,   'include')
+    includes      = Product.IncludePaths (root  = None,
+                                          paths = include_path)
 
-    includes      = Product.IncludePaths (root  = code_root,
-                                          paths = 'include')
+    # --------------------------------------------------------------------
+    # Two defines are used together:
+    #   STREAM_SEED - ex3-style, #include of a seed file (a relative path)
+    #   DEF_SEED    - ex4-style, #define value, for an immediate seed
+    # --------------------------------------------------------------------
+    defines      = ( Product.IncludeFile (name     = 'STREAM_SEED',
+                                          inc_path = '{seed.path}',
+                                          rel_path = include_path),
 
-    tb_srcs       = Product.Sources (root     = code_root,
-                                     files    = 'src/streams/StreamsTb.cc',
-                                     includes = includes,
-                                     defines  = None)
+                     Product.DefineValue (name  = 'DEF_SEED',
+                                          value = '{def.value}') )
 
-    syn_srcs      = Product.Sources (root     = code_root,
-                                     files    = 'src/streams/StreamsHls.cc',
-                                     includes = includes,
-                                     defines  = None)
+    tb_srcs  = Product.Sources (root     = code_root,
+                                files    = 'src/streams/StreamsTb.cc',
+                                includes = includes,
+                                defines  = defines)
 
+    syn_srcs = Product.Sources (root     = code_root,
+                                files    = 'src/streams/StreamsHls.cc',
+                                includes = includes,
+                                defines  = None)
 
-    # -----------------------------------------------------------------
-    # Converts the string of any environment variable whose translation
-    # is deferred until at runtime.
-    # -----------------------------------------------------------------
-    csim_argv    = ( "--ntests=" + Product.EnvString.preserve ('NTESTS')
-                 +  " --source=ProjectFile")
-    cosim_argv   = csim_argv
+    build    = Product.Build   (id         = 'stream',
+                                top        = 'doit',
+                                tb         =  tb_srcs,
+                                syn        =  syn_srcs,
+                                csim_argv  = '--ntests=5',
+                                cosim_argv = '--ntests=10')
 
     # --------------------------------------------------------------------------
-    # Defines how to build the HLS test bench, synthesis and cosim.
+    # If the Fpga id is specified as None when using the default component name,
+    # it will not be used when composing the component name.  If there is more
+    # than 1 Fpga, only one Fpga may have its id specfied as None, else the
+    # component name will not be unique.
     # --------------------------------------------------------------------------
-    build         = Product.Build  (id          = 'streams',
-                                    top         = 'doit',
-                                    tb          = tb_srcs,
-                                    syn         = syn_srcs,
-                                    csim_argv   = csim_argv,
-                                    cosim_argv  = cosim_argv)
+    fpgas    = Product.Fpga(None, 'xcku115-flvb2104-2-i', '6',  None)
 
-    # ------------------------------------------------------------------------
-    # Define the Fpga or Fpgas. This may a single, list or tuple
-    # ------------------------------------------------------------------------
-    fpga         =  Product.Fpga ('f0', 'xcku115-flvb2104-2-i', '6',  None)
 
-    # -----------------------------------------------------
-    # The contributors determine the set of commponents.
-    # The Builds and Fpgas contributors are mandatory and
-    # are required to be in that logical order.
+    # -------------------------------------------------------------------------
+    # Builds x Files(seed) x Values(def.value) x Fpgas. Every class prefix
+    # ('build', 'fpga', 'seed', 'def') must be unique.
+    # -------------------------------------------------------------------------
+    stream_seeds = os.path.join (include_path, "seeds", "Seed*.hh")
+
+    values       = ( Product.Value (id = 'D10', value = 10),
+                     Product.Value (id = 'D20', value = 20) )
+
+    contributors = Product.Contributors (
+                           Product.CtbBuilds('build',           build),
+                           Product.CtbFpgas ('fpga',            fpgas),
+                           Product.CtbFiles ('seed',     stream_seeds),
+                           Product.CtbValues('def',            values))
+
+    components   = Product.Components (contributors = contributors)
+
+    # ---------------------------------------------------------
+    # Default
+    # version = git.tag or git.hash_msg (if a git repo)
+    #           '--None--' (if not a git repo)
+    # library = None -> 'hls'
+    # ---------------------------------------------------------
+    package_ip   = Product.Package.Ip(name    = '{cmp.name}',
+                                      vendor  = 'SLAC')
+
+    # ---------------------------------------------------------
+    # Defaulting:
+    #  Package.output
+    #  Vivado
     #
-    # As the plural form is meant to suggest, just as there
-    # can be more than one as in the Fpgas, there can be
-    # multiple builds presented as list or tuple.
-    # -----------------------------------------------------
-    contributors = Product.Contributors(
-                           Product.CtbBuilds ('build', build),
-                           Product.CtbFpgas  ('fpga',   fpga))
+    # Both can be set to None or omitted
+    # ---------------------------------------------------------
+    return Product(project    = project,
+                   components = components,
+                   package    = Product.Package(ip     = package_ip))
 
-    # ---------------------------------------------------
-    # Configuration file name template
-    # Generates the name of the configuration file.
-    #
-    # Here:  <cfg_root>/{build_id}.cfg
-    #
-    # The directory defaults to project.cfg_root
-    # The extension defaults to '.cfg'
-    #
-    # So the configuration file path is
-    #        <root>/products/build/cfg/2024.2/streams.cfg
-    # ---------------------------------------------------
-    cfg_template = Product.CfgTemplate (prefix   = 'cfg',
-                                        template = '{cmp.name}')
-
-    # -----------------------------------------------
-    # Name the component after the configuration file
-    # The directory is always project.workspace
-    # -----------------------------------------------
-    cmp_template = Product.CmpTemplate (prefix   = 'cmp',
-                                        template = '{build.id}')
-
-
-    # -------------------------------------------------------------
-    # The fully specified components are the component contributors
-    # bound to their configuration and component names
-    #
-    # As the plural 'components' suggestions this may be a
-    # single, list or tuple.
-    # --------------------------------------------------
-    components     = Product.Components (contributors = contributors,
-                                         cfg_template = cfg_template,
-                                         cmp_template = cmp_template)
-
-    # --------------------------------------------------
-    # Fill out the package IP description
-    # The version can also be the symbolic {git_tag}
-    # NOTE: Other suggestions are welcomed. For example
-    #       a command line parameter (ip_version?) could
-    #       be useful.
-    # --------------------------------------------------
-    package_ip     = Product.Package.Ip (name    = '{cfg.name}',
-                                         vendor  = 'SLAC',
-                                         version = '1.0.0',
-                                         library = 'hls')
-
-    # -------------------------------------------------
-    # Is there any reason these could not be defaulted?
-    # -------------------------------------------------
-    package_output = Product.Package.Output (format = 'ip_catalog',
-                                             syn    = 'false')
-
-    vivado         = Product.Vivado  (flow ='syn',     syn_dcp = '1')
-
-
-    # -----------------------------------------------------
-    # As the plural 'get_products' suggests this may return
-    # either a single, list or tuple of products.
-    # -----------------------------------------------------
-    return Product (project    = project,
-                    components = components,
-                    package    = Product.Package (ip     = package_ip,
-                                                  output = package_output),
-                    vivado     = vivado)
 # ------------------------------------------------------------------------------

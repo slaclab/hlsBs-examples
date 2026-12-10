@@ -19,12 +19,12 @@ using DstStream = hls::stream<DstStream_t>;
 using TmpStream = hls::stream<DstStream_t>;
 
 
-
+/* ---------------------------------------------------------------------- */
 class Constants0
 {
 public:
    Constants0 () { return; }
-   Constants0 (int seed)
+   Constants0    (int seed)
    {
       for (int idx = 0; idx < NValues; ++idx)
       {
@@ -37,13 +37,33 @@ public:
 public:
    int m_values[NValues];
 };
+/* ---------------------------------------------------------------------- */
 
-using Constants=std::tuple<Constants0, Constants0>;
 
+/* ---------------------------------------------------------------------- */
+class Constants
+{
+public:
+   Constants () {return; }
+   Constants (int seed0, int seed1) :
+      m_c0 (seed0),
+      m_c1 (seed1)
+   {
+      return;
+   }
+
+public:
+   Constants0 m_c0;
+   Constants0 m_c1;
+};
+/* ---------------------------------------------------------------------- */
+
+
+/* ---------------------------------------------------------------------- */
 void doit (SrcStream                &src,
            DstStream                &dst,
-           Constants const &in_constants,
+           Constants const *in_constants,
            bool                    load);
-
+/* ---------------------------------------------------------------------- */
 
 #endif
