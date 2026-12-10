@@ -7,27 +7,44 @@
 template<typename SRC_STREAM,
          typename DST_STREAM,
          typename CONSTANTS>
-class Layer
+class Layer0_t
 {
 public:
-   Layer () { return; }
+   Layer0_t () { return; }
 
    using DstStream = DST_STREAM;
 
 public:
-   static void  process (SRC_STREAM       &srcStream,
+   static void  process0 (SRC_STREAM       &srcStream,
                          DST_STREAM       &dstStream,
                          CONSTANTS  const &constants);
 };
 
-using Layer0 = Layer<SrcStream, TmpStream, Constants0>;
-using Layer1 = Layer<TmpStream, TmpStream, Constants0>;
+template<typename SRC_STREAM,
+         typename DST_STREAM,
+         typename CONSTANTS>
+class Layer1_t
+{
+public:
+   Layer1_t () { return; }
+
+   using DstStream = DST_STREAM;
+
+public:
+   static void  process1 (SRC_STREAM       &srcStream,
+                         DST_STREAM       &dstStream,
+                         CONSTANTS  const &constants);
+};
+
+using Layer0 = Layer0_t<SrcStream, TmpStream, Constants0>;
+using Layer1 = Layer1_t<TmpStream, TmpStream, Constants0>;
 
 
 using Network = std::tuple<Layer0, Layer1>;
 
 
-static void load (Constants       &out, Constants const  &in);
+static void load (Constants       &out,
+                  Constants const  *in);
 static void calc (Network         &layers,
                   SrcStream       &srcStream,
                   DstStream       &dstStream,
@@ -51,13 +68,15 @@ static void  copy (SRC_STREAM &dstStream, DST_STREAM &srcStream);
 /*  -------------------------------------------------------------------- */
 void doit (SrcStream          &srcStream,
            DstStream          &dstStream,
-           Constants const &in_constants,
+           Constants const *in_constants,
            bool                 loadFlag)
 {
    #pragma HLS INTERFACE mode=axis      port=srcStream
    #pragma HLS INTERFACE mode=axis      port=dstStream
-   #pragma HLS INTERFACE mode=s_axilite port=in_constants
+   #pragma HLS INTERFACE mode=bram      port=in_constants depth=1
    #pragma HLS INTERFACE mode=s_axilite port=loadFlag
+   #pragma HLS INTERFACE mode=s_axilite port=return
+   #pragma HLS INTERFACE mode=ap_ctrl_chain port=return
 
    // -----------------------------------------------------------
    // Local copy of the constants that persist after initial load
@@ -68,11 +87,11 @@ void doit (SrcStream          &srcStream,
    if (loadFlag)
    {
       load (constants, in_constants);
+      return;
    }
-   else
-   {
-      calc (layers, srcStream, dstStream, constants);
-   }
+
+   calc (layers, srcStream, dstStream, constants);
+
 
    return;
 
@@ -88,13 +107,12 @@ void doit (SrcStream          &srcStream,
  *  \param[ in]  in The source (input) constants
  *                                                                       */
 /*  -------------------------------------------------------------------- */
-static void load (Constants &out, Constants const &in)
+static void load (Constants &out, Constants const *in)
 {
    #pragma HLS INLINE off
    #pragma HLS STABLE variable=in
 
-   out = in;
-
+   out = *in;
    return;
 }
 /*  -------------------------------------------------------------------- */
@@ -117,18 +135,21 @@ static void calc (Network           &layers,
                   DstStream      &dstStream,
                   Constants const &constants)
 {
-//   #pragma HLS INLINE off
+   #pragma HLS INLINE off
    #pragma HLS STABLE variable=constants
    #pragma HLS DATAFLOW
 
    typename std::tuple_element_t<0, Network>::DstStream l0_l1 ("l0_l1");
    typename std::tuple_element_t<1, Network>::DstStream l1_l2 ("l1_l2");
 
-   auto const &c0 = std::get<0>(constants);
-   auto const &c1 = std::get<1>(constants);
+   #pragma HLS STREAM variable=l0_l1 depth=4
+   #pragma HLS STREAM variable=l1_l2 depth=4
 
-   std::get<0>(layers).process (srcStream, l0_l1, c0);
-   std::get<1>(layers).process (l0_l1,     l1_l2, c1);
+   auto const &c0 = constants.m_c0;
+   auto const &c1 = constants.m_c1;
+
+   std::get<0>(layers).process0 (srcStream, l0_l1, c0);
+   std::get<1>(layers).process1 (l0_l1,     l1_l2, c1);
    copy    (l1_l2,     dstStream);
 
    return;
@@ -139,15 +160,40 @@ static void calc (Network           &layers,
 template   <typename SRC_STREAM,
             typename DST_STREAM,
             typename  CONSTANTS>
-void Layer          <SRC_STREAM,
+void Layer0_t        <SRC_STREAM,
                      DST_STREAM,
                       CONSTANTS>::
-process (SRC_STREAM       &srcStream,
+process0 (SRC_STREAM       &srcStream,
+          DST_STREAM       &dstStream,
+          CONSTANTS  const &constants)
+{
+   add_loop: for (int idx = 0; idx < NValues; ++idx)
+   {
+      #pragma HLS PIPELINE II=1 rewind=false
+      auto tmp = srcStream.read ();
+      tmp     += constants.m_values[idx];
+      dstStream.write (tmp);
+   }
+
+   return;
+}
+/*  -------------------------------------------------------------------- */
+
+
+/*  -------------------------------------------------------------------- */
+template   <typename SRC_STREAM,
+            typename DST_STREAM,
+            typename  CONSTANTS>
+void Layer1_t        <SRC_STREAM,
+                     DST_STREAM,
+                      CONSTANTS>::
+process1 (SRC_STREAM       &srcStream,
          DST_STREAM       &dstStream,
          CONSTANTS  const &constants)
 {
    add_loop: for (int idx = 0; idx < NValues; ++idx)
    {
+      #pragma HLS PIPELINE II=1 rewind=false
       auto tmp = srcStream.read ();
       tmp     += constants.m_values[idx];
       dstStream.write (tmp);
@@ -165,6 +211,7 @@ static void copy (SRC_STREAM &srcStream, DST_STREAM &dstStream)
 
    copy_loop: for (int idx = 0; idx < NValues; ++idx)
    {
+      #pragma HLS PIPELINE II=1 rewind=false
       auto tmp = srcStream.read ();
       tmp += 1;
       dstStream.write (tmp);

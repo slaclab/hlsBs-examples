@@ -1,5 +1,5 @@
 #-----------------------------------------------------------------------------
-# Title      : hlsBs project descriptor -- ex0 (the basics)
+# Title      : hlsBs project descriptor -- ex1 (custom output directories)
 #-----------------------------------------------------------------------------
 # Description:
 # ex1: one build across two FPGAs (clocks), producing two components.
@@ -69,7 +69,7 @@ def get_products (project) :
 
     Product       = project.Product
 
-    code_root     = os.path.join (project.root, '../')
+    code_root     = os.path.join (project.root, '../shared')
     includes      = Product.IncludePaths (code_root, 'include')
 
     tb_srcs       = Product.Sources (root     = code_root,
@@ -92,34 +92,34 @@ def get_products (project) :
                                     csim_argv   = "",
                                     cosim_argv  = "")
 
-    # ------------------------------------
+    # ------------------------------------------------------
     # The following symbolics are exported to be used in
     # configuration and component name generation
-    #     fpga_part fpga_clock and fpga_id
-    # ------------------------------------
+    #     fpga.id, fpga.part fpga.clock and fpga.uncertainty
+    # ------------------- -----------------------------------
     fpgas        = [ Product.Fpga ('6ns', 'xcku115-flvb2104-2-i', '6',  None),
                      Product.Fpga ('5ns', 'xcku115-flvb2104-2-i', '5',  None)]
 
     contributors = Product.Contributors (Product.CtbBuilds ('build',  build),
                                          Product.CtbFpgas  ('fpga',   fpgas))
 
+    # -------------------------
+    # Create the component name
+    # -------------------------
+    cmp_template = Product.CmpTemplate (prefix   = 'cmp',
+                                        template = '{build.id}-{fpga.id}')
 
-    # ------------------------------=--------------------
-    # Configuration file name template
-    # Makes  project.cfg_root/{build.id}-{fpga.id}.cfg
-    #  e.g.  <root>/products/build/cfg/2024.2/streams.cfg
-    # ---------------------------------------------------
-    cfg_template = Product.CfgTemplate (prefix   = 'cfg',
-                                        template = '{build.id}-{fpga.id}.cfg')
-
-    # -----------------------------------------------
-    # Name the component after the configuration file
-    # -----------------------------------------------
-    cmp_template  = Product.CmpTemplate ('cmp', '{cfg.name}')
+    # -----------------------------------------------------------
+    # Name the configuration file path after the componnent name
+    # Using the default directory and file extension:
+    #  e.g.  <root>/products/build/cfg/2024.2/streams-6ns.cfg
+    # ----------------------------------------------------------
+    cfg_template  = Product.CfgTemplate ('cfg', '{cmp.name}')
 
     components    = Product.Components (contributors = contributors,
-                                        cfg_template = cfg_template,
-                                        cmp_template = cmp_template)
+                                        cmp_template = cmp_template,
+                                        cfg_template = cfg_template)
+
 
     package_ip   = Product.Package.Ip (name    = '{cfg.name}',
                                        vendor  = 'SLAC',
@@ -140,24 +140,33 @@ def get_products (project) :
 
 
 # ------------------------------------------------------------------------------
-def get_ip (project) :
+def get_ip (project, cmp_info) :
+
     ip = project.Ip \
     (
-        dir      =  os.path.join (project.products_root,
-                                  'ip', '{vitis.version}'),
-
-        # ---------------------------------------------------
-        # While None or an explicit name can be used
-        # {cmp.name} is the only symbolic that is recognized
-        # --------------------------------------------------
-        zip_file = '{cmp.name}',
-
+        # These are the most common to not default
         family   = ('artix7,kintex7,virtex7,zynq,kintexu,virtexu,kintexuplus,'
                     'virtexuplus,virtexuplusHBM,zynqplus,zynquplusRFSOC,versal'),
 
+        # --------------------------------------------------
+        #  dcp_rename : What to rename it to
+        #               By default this follows the cmp.name
+        # --------------------------------------------------
+        dcp_rename = '{cmp.name}',
+
+
+        # ------------------------------------
+        # Common output directory specfication
+        # ------------------------------------
+        ip_dir     =  os.path.join (project.products_root,
+                                     'ip', '{vitis.version}'),
+
+        # -------------------------------------------
+        # Zip file, can be just the name or full path
+        # -------------------------------------------
+        zip_file = '{cmp.name}',
+
         # The dcp rename pieces are
-        #    dcp_rename : What to rename it to
-        #                 By default this follows the cmp.name
         #
         #    dcp_file   : The new file name
         #                 Befault =  '{dcp_rename}'
@@ -182,9 +191,7 @@ def get_ip (project) :
         # The below are all the defaults and can be omitted or set to None
         # The are just provided here for illustration
         # ----------------------------------------------------------------
-        dcp_rename = '{cmp.name}',
         dcp_file   = '{cmp.name}',
-
         dgn_dir    =  os.path.join (project.build_root, 'ip', 'dgn', '{vitis.version}'),
         jou_file   = '{dcp.name}',
         log_file   = '{dcp.name}'

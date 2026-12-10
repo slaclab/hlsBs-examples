@@ -1,8 +1,8 @@
 #-----------------------------------------------------------------------------
-# Title      : hlsBs project descriptor -- ex0 (the basics)
+# Title      : hlsBs project descriptor -- ex2 (builds of pipelined app)
 #-----------------------------------------------------------------------------
 # Description:
-# ex2: two builds across two FPGAs, producing four components.
+# ex2: two builds, one targeting two FPGAs, the other one FPGA, 3 components.
 #-----------------------------------------------------------------------------
 # This file is part of the 'hlsBs-examples'. It is subject to
 # the license terms in the LICENSE.txt file found in the top-level directory
@@ -23,7 +23,7 @@ import os
 def get_products (project) :
 
     Product   = project.Product
-    code_root = os.path.join (project.root, '../')
+    code_root = os.path.join (project.root, '../shared')
 
     includes  = Product.IncludePaths (root      =  code_root,
                                       paths     ='include')
@@ -52,14 +52,14 @@ def get_products (project) :
                                       csim_argv  = "",
                                       cosim_argv = "")
 
-
     fpgas    = [ Product.Fpga ('6ns', 'xcku115-flvb2104-2-i', '6',  None),
-                 Product.Fpga ('5ns', 'xcku115-flvb2104-2-i', '5',  None)]
+                 Product.Fpga ('5ns', 'xcku115-flvb2104-1-i', '5',  None)]
 
     # ----------------------------------------------------------------
-    # Create 4 components, 2 different builds, paired with the 2 Fpgas
-    #    streamA-6ns streamA-5ns
-    #    streamB-6ns streamB-5ns
+    # Create 3 components, 2 different builds
+    #    streamA-6ns
+    #    streamA-5ns
+    #    streamB-5ns
     #
     # Note: the 'build' and 'fpga' strings are the prefix of the
     #       constructed product parameters.
@@ -67,17 +67,21 @@ def get_products (project) :
     #       See cfg_template which includes {build.id} and {fpga.id}
     #       The 'build' and 'fpga' prefixes are those strings.
     # ----------------------------------------------------------------
-    ctb_builds   = Product.CtbBuilds ('build', (buildA, buildB))
-    ctb_fpgas    = Product.CtbFpgas  ( 'fpga',           fpgas)
-    contributors = Product.Contributors (ctb_builds, ctb_fpgas)
+    ctb_builds   = ( Product.CtbBuilds ('build', buildA),
+                     Product.CtbBuilds ('build', buildB))
 
+    ctb_fpgas    = ( Product.CtbFpgas  ( 'fpga',           fpgas),
+                     Product.CtbFpgas  ( 'fpga',           fpgas[1]))
 
-    cfg_template = Product.CfgTemplate ('cfg', '{build.id}-{fpga.id}')
-    cmp_template = Product.CmpTemplate ('cmp', '{cfg.name}')
+    contributors = (Product.Contributors (ctb_builds[0], ctb_fpgas[0]),
+                    Product.Contributors (ctb_builds[1], ctb_fpgas[1]))
+
+    cmp_template = Product.CmpTemplate ('cmp', '{build.id}-{fpga.id}')
+    cfg_template = Product.CfgTemplate ('cfg', '{cmp.name}')
 
     components   = Product.Components (contributors = contributors,
-                                       cfg_template = cfg_template,
-                                       cmp_template = cmp_template)
+                                       cmp_template = cmp_template,
+                                       cfg_template = cfg_template)
 
     package_ip   = Product.Package.Ip (name    = '{cfg.name}',
                                        vendor  = 'SLAC',
@@ -98,49 +102,27 @@ def get_products (project) :
 
 
 # ------------------------------------------------------------------------------
-def get_ip (project) :
-    ip = project.Ip \
-    (
-        #dir      =  os.path.join (project.products_root,
-        #                          'ip', '{vitis_version}'),
-        #zip_file = '{cmp.name}',
-        #family   = ('artix7,kintex7,virtex7,zynq,kintexu,virtexu,kintexuplus,'
-        #            'virtexuplus,virtexuplusHBM,zynqplus,zynquplusRFSOC,versal'),
+def get_ip (project, info) :
 
-        # The dcp rename pieces are
-        #    dcp_rename : What to rename it to
-        #                 By default this follows the cmp.name
-        #
-        #    dcp_file   : The new file name
-        #                 Befault =  '{dcp_rename}'
-        #                 '{cmp.name} is also permitted
-        #
-        #    dgn_dir    : The directory for the journal and log files
-        #                 Default = '{dcp_rename}'
-        #                 '{cmp.name} is also permitted
-        #
-        #    jou_file   : The journal file name
-        #                 Default = '{dcp_name}' - i.e. the dcp file name
-        #                 '{dcp_rename}' or '{cmp.name}' are also permitted
-        #
-        #    log_file   : The log file name
-        #                 Default = '{dcp_name}' - i.e. the dcp_file name
-        #                 '{dcp_rename}' or '{cmp.name}' are also permitted
-        #
-        # Using the default names everything after the component
-        # -----------------------------------------------------------------
+    # ---------------------------------------------------------
+    # Use the fpga part to decide the compatiable FPGA families
+    # NOTE: This is totally unrealistic, it is just meant to
+    #       illustrate how to use the information to choose
+    #
+    # The info includes
+    #   info.cmp_name: component name
+    #   info.fpga    : part, clock, uncertainty
+    # ---------------------------------------------------------
+    if  info.fpga.part == 'xcku115-flvb2104-2-i':
+        family = ('kintex7,kintexu,kintexuplus')
+    else:
+        family = ('artix7,kintex7,virtex7,zynq,kintexu,virtexu,kintexuplus,'
+                  'virtexuplus,virtexuplusHBM,zynqplus,zynquplusRFSOC,versal')
 
-        # ----------------------------------------------------------------
-        # The below are all the defaults and can be omitted or set to None
-        # The are just provided here for illustration
-        # ----------------------------------------------------------------
-        #dcp_rename = '{cmp.name}',
-        #dcp_file   = '{dcp_rename}',
-
-        #dgn_dir    = 'dgn/',
-        #jou_file   = '{dcp_name}',
-        #log_file   = '{dcp_name}'
-    )
+    # ------------------------------------------------
+    # Only specify the family, default everything else
+    # ------------------------------------------------
+    ip = project.Ip (family = family)
 
     return ip
 # ------------------------------------------------------------------------------

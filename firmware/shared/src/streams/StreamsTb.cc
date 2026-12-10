@@ -56,6 +56,13 @@ static const auto def_seed = DEF_SEED;
 #else
 constexpr int     def_seed = 0;
 #endif
+
+#ifdef DFX_SEED
+static const auto dfx_seed = DFX_SEED;
+#else
+constexpr int     dfx_seed = 0;
+#endif
+
 // ----------------------------------------------------------------------
 
 
@@ -94,8 +101,8 @@ int main (int argc, char *argv[])
 
    SrcStream srcStream;
    DstStream dstStream;
-   static auto constants = std::make_tuple (Constants0(inc_seed),
-                                            Constants0(def_seed));
+   static auto constants = Constants (inc_seed,
+                                      def_seed + dfx_seed);
    int             status = 0;
    hlsHelpers::ExpandArgs cl(argc, argv);
    Parameters        prms (cl.m_argc, cl.m_argv);
@@ -104,8 +111,14 @@ int main (int argc, char *argv[])
    std::cout << '\n'
              << "Stream.source = " << source << '\n'
              << "      .incval = " << std::setw (3) << inc_seed << '\n'
-             << "      .defval = " << std::setw (3) << def_seed << '\n'
-             << "       ntests = " << std::setw (3) << ntests
+             << "      .defval = " << std::setw (3) << def_seed << '\n';
+
+   #ifdef DFX_SEED
+   std::cout << "      .dfxval = " << std::setw (3) << dfx_seed << '\n';
+   #endif
+
+
+   std::cout << "       ntests = " << std::setw (3) << ntests
              << " (" << prms.m_source << ')' << '\n'
              << std::endl;
 
@@ -113,7 +126,7 @@ int main (int argc, char *argv[])
    // Load the constants
    // ------------------
    bool loadFlag = true;
-   doit (srcStream, dstStream, constants, loadFlag);
+   doit (srcStream, dstStream, &constants, loadFlag);
    loadFlag = false;
 
    // -------------
@@ -122,8 +135,8 @@ int main (int argc, char *argv[])
    for (int itest = 0; itest < ntests; ++itest)
    {
       fill  (srcStream, NValues);
-      doit  (srcStream, dstStream, constants, loadFlag);
-      status = check   (dstStream, constants, itest, NValues);
+      doit  (srcStream, dstStream, &constants, loadFlag);
+      status = check   (dstStream,  constants, itest, NValues);
       if (status)
       {
          break;
@@ -253,8 +266,8 @@ static int check (DstStream       &dstStream,
       auto      got = dst;
       int add       = 1;
       auto expected = j
-                    + std::get<0>(constants).m_values[j]
-                    + std::get<1>(constants).m_values[j] + add;
+                    + constants.m_c0.m_values[j]
+                    + constants.m_c1.m_values[j] + add;
 
       if (got != expected)
       {
